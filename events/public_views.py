@@ -23,6 +23,11 @@ from .member_signup import DENIED_MESSAGE, attempt_allowed, is_internal, record_
 
 
 SIGNUP_RATE_LIMIT_SECONDS = 15
+# Lock per signup after every five wrong PINs: 15 min, 1 h, 4 h, 12 h, then 24 h.
+# The tier only drops after a correct PIN or an admin PIN reset, so a
+# distributed attacker ends up with at most five guesses per day.
+PIN_LOCK_FAILURES = 5
+PIN_LOCK_SECONDS = (900, 3600, 14400, 43200, 86400)
 PRIVATE_CALENDAR_RATE_LIMIT_WINDOW = 3600
 PRIVATE_CALENDAR_RATE_LIMIT_MAX = 120
 
@@ -392,9 +397,11 @@ def v1_event_signup_api(request, slug):
         return auth_error
 
     client_key = None
+    attempted_vulgo = None
+    duplicate_message = "Fuer diesen Anlass besteht bereits eine Anmeldung mit diesem Vulgo."
 
     def deny_member():
-        record_failure(client_key)
+        record_failure(client_key, attempted_vulgo)
         return _error_response("member_signup_denied", DENIED_MESSAGE, 403)
 
     try:
@@ -424,9 +431,10 @@ def v1_event_signup_api(request, slug):
             if is_internal(event):
                 if not isinstance(client_key, str) or re.fullmatch(r"[a-f0-9]{64}", client_key) is None:
                     client_key = "proxy:" + _client_ip(request)
-                if not attempt_allowed(client_key):
+                attempted_vulgo = payload.get("vulgo")
+                if not attempt_allowed(client_key, attempted_vulgo):
                     return _error_response("member_signup_denied", DENIED_MESSAGE, 403)
-                member = resolve_member(payload.get("vulgo"))
+                member = resolve_member(attempted_vulgo)
                 if member is None:
                     return deny_member()
             operation = payload.get("operation", "create")
@@ -449,12 +457,13 @@ def v1_event_signup_api(request, slug):
                 return _error_response(code, message, status)
 
             normalized_vulgo = EventSignup.normalize_vulgo(cleaned["vulgo"])
+            # A verified member submitting twice is not an attack: answer
+            # plainly and do not count it towards the lockout. The participant
+            # list is public, so this discloses nothing new.
             if EventSignup.objects.filter(event=event, normalized_vulgo=normalized_vulgo).exists():
-                if is_internal(event):
-                    return deny_member()
-                return _error_response("duplicate_signup", "Fuer diesen Anlass besteht bereits eine Anmeldung mit diesem Vulgo.", 409)
+                return _error_response("duplicate_signup", duplicate_message, 409)
             if member and EventSignup.objects.filter(event=event, member_profile=member).exists():
-                return deny_member()
+                return _error_response("duplicate_signup", duplicate_message, 409)
 
             pin = payload.get("pin")
             if not isinstance(pin, str) or re.fullmatch(r"[0-9]{4,6}", pin) is None:
@@ -474,9 +483,7 @@ def v1_event_signup_api(request, slug):
     except Event.DoesNotExist:
         return _error_response("event_not_found", "Dieser Anlass wurde nicht gefunden.", 404)
     except IntegrityError:
-        if is_internal(event):
-            return deny_member()
-        return _error_response("duplicate_signup", "Fuer diesen Anlass besteht bereits eine Anmeldung mit diesem Vulgo.", 409)
+        return _error_response("duplicate_signup", duplicate_message, 409)
 
     _mark_signup_attempt(event.pk, request)
 
@@ -515,19 +522,27 @@ def _edit_signup(event, payload, operation, member=None):
             signup = None
     now = timezone.now()
     if signup and signup.pin_locked_until and signup.pin_locked_until > now:
-        return _error_response("pin_locked", "Zu viele Fehlversuche. Bitte versuche es in 15 Minuten erneut oder kontaktiere den Admin.", 429)
+        return _error_response("pin_locked", "Zu viele Fehlversuche. Bitte versuche es später erneut oder kontaktiere den Admin.", 429)
     if not signup or not signup.pin_hash or not check_password(pin, signup.pin_hash):
         if signup and signup.pin_hash:
             attempts = 0 if signup.pin_locked_until else signup.pin_failed_attempts
             attempts += 1
+            level = signup.pin_penalty_level
+            locked_until = None
+            if attempts >= PIN_LOCK_FAILURES:
+                duration = PIN_LOCK_SECONDS[min(level, len(PIN_LOCK_SECONDS) - 1)]
+                locked_until = now + timedelta(seconds=duration)
+                level = min(level + 1, len(PIN_LOCK_SECONDS))
             EventSignup.objects.filter(pk=signup.pk).update(
                 pin_failed_attempts=attempts,
-                pin_locked_until=now + timedelta(minutes=15) if attempts >= 5 else None,
+                pin_locked_until=locked_until,
+                pin_penalty_level=level,
             )
         return _error_response("invalid_credentials", "Vulgo oder PIN ungültig. PIN vergessen? Bitte kontaktiere den Admin.", 403)
-    EventSignup.objects.filter(pk=signup.pk).update(pin_failed_attempts=0, pin_locked_until=None)
+    EventSignup.objects.filter(pk=signup.pk).update(pin_failed_attempts=0, pin_locked_until=None, pin_penalty_level=0)
     signup.pin_failed_attempts = 0
     signup.pin_locked_until = None
+    signup.pin_penalty_level = 0
     if member and signup.member_profile_id is None:
         # Bind legacy registrations only after validating their existing PIN.
         signup.member_profile = member

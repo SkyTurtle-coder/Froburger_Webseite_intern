@@ -14,9 +14,13 @@ PINs und persönliche Antworten werden nur per POST transportiert; Antworten
 tragen `Cache-Control: no-store`. Die Signatur enthält die gesamte Nutzlast,
 einschliesslich Operation und PIN. Bestehende Replay-Prüfung bleibt aktiv.
 
-Nach fünf falschen gültig formatierten PIN-Eingaben wird der Eintrag 15 Minuten
-gesperrt. Zähler und Sperre liegen in der Datenbank und überleben Cache-Neustarts.
-Eine erfolgreiche Prüfung oder ein Admin-Reset setzt sie zurück.
+Nach jeweils fünf falschen gültig formatierten PIN-Eingaben wird der Eintrag
+gesperrt, gestaffelt: 15 Minuten, 1, 4, 12 und danach jeweils 24 Stunden
+(Migration 0014, Feld `pin_penalty_level`). Die Sperre gilt unabhängig von der
+IP-Adresse, damit auch verteilte Angriffe höchstens fünf Versuche pro Tag
+erhalten. Zähler, Stufe und Sperre liegen in der Datenbank und überleben
+Cache-Neustarts. Nur eine erfolgreiche Prüfung oder ein Admin-Reset des PINs
+setzt sie zurück.
 
 Im internen Anlasseditor setzt das optionale Feld „Neuen PIN setzen“ einen ersten
 oder neuen PIN. Leer bedeutet unverändert. Bearbeiten und Löschen verlangen dort

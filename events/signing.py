@@ -33,6 +33,10 @@ def verify_signed_request(secret, slug, timestamp, body_bytes, signature, *, tol
     """Returns True only for a signature that matches and a timestamp inside the tolerance window."""
     if not (secret and timestamp and signature):
         return False
+    # compare_digest raises TypeError for non-ASCII str input; an unauthenticated
+    # caller must get a clean rejection instead of a server error.
+    if not isinstance(signature, str) or not signature.isascii():
+        return False
     try:
         ts = int(timestamp)
     except (TypeError, ValueError):

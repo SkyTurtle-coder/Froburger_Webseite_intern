@@ -80,7 +80,11 @@
                         </div>
                     </div>
                     {% if event.is_internal or event.status == 'INTERN' %}
-                    <a class="button" href="{{ wordpress_fallback_url }}#anmelden">Zur Anmeldung</a>
+                    {% if event.wordpress_signup_url %}
+                    <a class="button" href="{{ event.wordpress_signup_url }}">Zur Anmeldung</a>
+                    {% else %}
+                    <p class="panel__lead">Die Anmeldung für diesen Anlass erfolgt über die Webseite.</p>
+                    {% endif %}
                     {% elif event.is_signup_closed %}
                     <p class="panel__lead">Die Einschreibung ist geschlossen. Die bisher eingetragenen Personen bleiben unten sichtbar.</p>
                     {% else %}

@@ -55,7 +55,7 @@ class EventForm(forms.ModelForm):
             "show_on_homepage": "Auf Startseite zeigen",
         }
         help_texts = {
-            "is_internal": "Allein oder zusammen mit Off, Inoff, Iaoff oder Hochoff auswählbar. Unabhängig von der Sichtbarkeit; die Anmeldung wird dadurch derzeit noch nicht eingeschränkt.",
+            "is_internal": "Allein oder zusammen mit Off, Inoff, Iaoff oder Hochoff auswählbar. Unabhängig von der Sichtbarkeit. Bei internen Anlässen können sich nur Aktive und Altfroburger anmelden; die Teilnehmerliste bleibt öffentlich sichtbar.",
             "slug": "Leer lassen für automatische Generierung.",
             "short_description": "Pflicht für öffentliche Anlässe.",
             "location": "Pflicht für öffentliche Anlässe.",

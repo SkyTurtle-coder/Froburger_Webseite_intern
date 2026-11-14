@@ -9,7 +9,8 @@ from django.urls import reverse
 from django.utils import timezone
 
 from accounts.models import Role
-from .member_signup import ATTEMPT_LIMIT, BLOCK_SECONDS, DENIED_MESSAGE, attempt_allowed, record_failure
+from .member_signup import (ATTEMPT_LIMIT, BLOCK_SECONDS, DENIED_MESSAGE, NETWORK_FAILURE_THRESHOLD,
+                            attempt_allowed, record_failure, window_keys)
 from .models import Event, EventSignup, SignupAttemptWindow
 from .signing import compute_signature
 from .views import PublicEventDetailView
@@ -43,6 +44,16 @@ class MemberSignupTests(TestCase):
                                 content_type="application/json", HTTP_X_AVF_TIMESTAMP=timestamp,
                                 HTTP_X_AVF_SIGNATURE=compute_signature("member-test", self.event.slug, timestamp, body))
 
+    def window(self, vulgo="", client="visitor"):
+        return SignupAttemptWindow.objects.get(key=window_keys(client, vulgo)[1])
+
+    def network(self, client="a" * 64):
+        return SignupAttemptWindow.objects.get(key=window_keys(client)[0])
+
+    def assert_duplicate(self, response):
+        self.assertEqual(response.status_code, 409)
+        self.assertEqual(response.json()["code"], "duplicate_signup")
+
     def assert_denied(self, response):
         self.assertEqual(response.status_code, 403)
         self.assertEqual(response.json(), {"success": False, "code": "member_signup_denied", "message": DENIED_MESSAGE})
@@ -60,9 +71,16 @@ class MemberSignupTests(TestCase):
     def test_unknown_duplicate_and_ineligible_have_same_response(self):
         self.assert_denied(self.send(vulgo="Unknown"))
         self.assertEqual(self.send().status_code, 201)
-        self.assert_denied(self.send())
         self.member.roles.set([Role.objects.get(code="EHRENPHILISTER")])
         self.assert_denied(self.send())
+
+    def test_double_submission_by_member_is_explained_and_not_counted(self):
+        self.assertEqual(self.send().status_code, 201)
+        for _ in range(6):
+            self.assert_duplicate(self.send())
+        self.assertEqual(self.network().failed_attempts, 0)
+        self.assertFalse(SignupAttemptWindow.objects.filter(key=window_keys("a" * 64, "Alpha Beta")[1]).exists())
+        self.assertEqual(self.send(operation="read").status_code, 200)
 
     def test_excluded_roles(self):
         for role in ("ADMIN", "WEB_X", "EHRENPHILISTER", "AF_PRAESIDENT"):
@@ -92,7 +110,8 @@ class MemberSignupTests(TestCase):
         self.assertEqual(self.send().status_code, 201)
         self.member.vulgo = "Gamma"
         self.member.save()
-        self.assert_denied(self.send(vulgo="Gamma"))
+        self.assert_duplicate(self.send(vulgo="Gamma"))
+        self.assertEqual(EventSignup.objects.count(), 1)
         self.assert_denied(self.send(vulgo="Gamma", operation="read", pin="9999"))
         self.assertEqual(self.send(vulgo="Gamma", operation="read").status_code, 200)
         self.assertEqual(self.send(vulgo="Gamma", operation="update", attending=False).status_code, 200)
@@ -144,19 +163,35 @@ class MemberSignupTests(TestCase):
         self.assert_denied(self.send(vulgo="Unknown"))
 
     def test_rate_limit_counts_failures_across_operations_and_cache_resets(self):
-        for number in range(5):
-            self.assert_denied(self.send(vulgo="Missing" + str(number)))
-            cache.clear()
-        self.assert_denied(self.send())
-        self.assertEqual(SignupAttemptWindow.objects.get().attempts, 5)
-        SignupAttemptWindow.objects.update(blocked_until=timezone.now() - timedelta(seconds=1))
         self.assertEqual(self.send().status_code, 201)
+        for operation in ("read", "update", "read", "update", "read"):
+            self.assert_denied(self.send(operation=operation, pin="bad"))
+            cache.clear()
+        self.assert_denied(self.send(operation="read"))
+        self.assertEqual(self.network().attempts, 6)
+        SignupAttemptWindow.objects.update(blocked_until=timezone.now() - timedelta(seconds=1))
+        self.assertEqual(self.send(operation="read").status_code, 200)
 
     def test_unsigned_request_denied(self):
         response = self.client.post(reverse("api-v1-event-signup", args=[self.event.slug]),
                                     data=json.dumps({"vulgo": "Alpha Beta"}), content_type="application/json")
         self.assertEqual(response.status_code, 403)
         self.assertFalse(EventSignup.objects.exists())
+
+    def test_non_ascii_signature_is_rejected_without_server_error(self):
+        response = self.client.post(reverse("api-v1-event-signup", args=[self.event.slug]),
+                                    data=json.dumps({"vulgo": "Alpha Beta"}), content_type="application/json",
+                                    HTTP_X_AVF_TIMESTAMP=str(int(timezone.now().timestamp())),
+                                    HTTP_X_AVF_SIGNATURE="ä" * 64)
+        self.assertEqual(response.status_code, 403)
+        self.assertFalse(EventSignup.objects.exists())
+
+    @override_settings(PUBLIC_WORDPRESS_SITE_URL="https://www.example.test")
+    def test_internal_event_links_to_wordpress_signup_form(self):
+        response = PublicEventDetailView.as_view()(RequestFactory().get("/"), slug=self.event.slug).render()
+        self.assertContains(response, f'href="https://www.example.test/anlaesse/{self.event.slug}/#anmelden"')
+        self.assertNotContains(response, "#anmelden#")
+        self.assertNotContains(response, 'name="pin"')
 
     def test_invalid_fields_do_not_provide_a_membership_lookup(self):
         for number, changes in enumerate(({"pin": "bad"}, {"attending": "bad"}, {"operation": "lookup"}, {"extra": "bad"})):
@@ -179,30 +214,51 @@ class MemberSignupTests(TestCase):
     def test_fifth_failure_blocks_valid_vulgos_without_querying_members(self):
         for _ in range(4):
             self.assert_denied(self.send(vulgo="Unknown"))
-        self.assertIsNone(SignupAttemptWindow.objects.get().blocked_until)
+        self.assertIsNone(self.window("Unknown", "a" * 64).blocked_until)
         before = timezone.now()
         self.assert_denied(self.send(vulgo="Unknown"))
-        window = SignupAttemptWindow.objects.get()
+        window = self.window("Unknown", "a" * 64)
         self.assertGreaterEqual(window.blocked_until, before + timedelta(seconds=30))
         self.assertEqual(window.penalty_level, 1)
         with patch("events.public_views.resolve_member") as resolve:
-            self.assert_denied(self.send())
-            self.assert_denied(self.send(operation="read"))
+            self.assert_denied(self.send(vulgo=" unknown "))
+            self.assert_denied(self.send(vulgo="Unknown", operation="read"))
             resolve.assert_not_called()
         window.refresh_from_db()
         self.assertEqual(window.failed_attempts, 0)
-        self.assertEqual(window.attempts, 5)
+        self.assertEqual(self.network().attempts, 5)
+        self.assertIsNone(self.network().blocked_until)
+
+    def test_one_visitors_lock_does_not_block_others_on_the_same_network(self):
+        for _ in range(5):
+            self.assert_denied(self.send(vulgo="Unknown"))
+        self.assert_denied(self.send(vulgo="Unknown"))
+        # Same address (shared WLAN), different member: unaffected.
+        self.assertEqual(self.send().status_code, 201)
+        self.assertEqual(self.send(operation="read").status_code, 200)
+
+    def test_rotating_vulgos_locks_the_whole_network(self):
+        for number in range(NETWORK_FAILURE_THRESHOLD):
+            self.assert_denied(self.send(vulgo="Missing" + str(number)))
+        network = self.network()
+        self.assertIsNotNone(network.blocked_until)
+        self.assertEqual(network.penalty_level, 1)
+        with patch("events.public_views.resolve_member") as resolve:
+            self.assert_denied(self.send())
+            self.assert_denied(self.send(vulgo="Fresh"))
+            resolve.assert_not_called()
         self.assertEqual(self.send(client_key="b" * 64).status_code, 201)
 
     def test_progressive_durations_expiry_and_maximum(self):
         now = timezone.now()
-        with patch("events.member_signup.timezone") as clock:
+        with patch("events.member_signup.timezone") as clock, \
+                patch("events.member_signup.NETWORK_FAILURE_THRESHOLD", 10 ** 6):
             for duration in (*BLOCK_SECONDS, BLOCK_SECONDS[-1]):
                 clock.now.return_value = now
                 for _ in range(5):
                     self.assertTrue(attempt_allowed("visitor"))
                     record_failure("visitor")
-                window = SignupAttemptWindow.objects.get()
+                window = self.window()
                 self.assertEqual(window.blocked_until, now + timedelta(seconds=duration))
                 self.assertFalse(attempt_allowed("visitor"))
                 # Retrying during a block must not move its deadline or tier.
@@ -220,21 +276,23 @@ class MemberSignupTests(TestCase):
                 record_failure("visitor")
             clock.now.return_value = now + timedelta(seconds=30)
             self.assertTrue(attempt_allowed("visitor"))
-            self.assertEqual(SignupAttemptWindow.objects.get().penalty_level, 1)
+            self.assertEqual(self.window().penalty_level, 1)
             clock.now.return_value = now + timedelta(seconds=30, days=1)
             self.assertTrue(attempt_allowed("visitor"))
-            self.assertEqual(SignupAttemptWindow.objects.get().penalty_level, 0)
+            # The expired visitor window is cleaned up entirely; the ladder restarts.
+            self.assertFalse(SignupAttemptWindow.objects.filter(key=window_keys("visitor")[1]).exists())
             for _ in range(5):
                 record_failure("visitor")
-            self.assertEqual(SignupAttemptWindow.objects.get().blocked_until, clock.now.return_value + timedelta(seconds=30))
+            self.assertEqual(self.window().blocked_until, clock.now.return_value + timedelta(seconds=30))
 
     def test_success_does_not_erase_failed_attempts(self):
         for _ in range(4):
             self.assert_denied(self.send(vulgo="Unknown"))
         self.assertEqual(self.send().status_code, 201)
-        self.assertEqual(SignupAttemptWindow.objects.get().failed_attempts, 4)
+        self.assertEqual(self.window("Unknown", "a" * 64).failed_attempts, 4)
+        self.assertEqual(self.network().failed_attempts, 4)
         self.assert_denied(self.send(vulgo="Unknown"))
-        self.assertIsNotNone(SignupAttemptWindow.objects.get().blocked_until)
+        self.assertIsNotNone(self.window("Unknown", "a" * 64).blocked_until)
 
     def test_lock_applies_across_events(self):
         for _ in range(5):
@@ -242,7 +300,9 @@ class MemberSignupTests(TestCase):
         start = timezone.now() + timedelta(days=10)
         self.event = Event.objects.create(title="Other", status="OFF", is_internal=True,
                                          is_public=True, start=start, end=start)
-        self.assert_denied(self.send())
+        with patch("events.public_views.resolve_member") as resolve:
+            self.assert_denied(self.send(vulgo="Unknown"))
+            resolve.assert_not_called()
 
     def test_cleanup_preserves_escalation_and_general_limit_remains(self):
         now = timezone.now()
@@ -253,7 +313,7 @@ class MemberSignupTests(TestCase):
                 record_failure("visitor")
             SignupAttemptWindow.objects.update(expires_at=now - timedelta(days=2))
             self.assertTrue(attempt_allowed("other"))
-            self.assertEqual(SignupAttemptWindow.objects.count(), 2)
+            self.assertEqual(SignupAttemptWindow.objects.count(), 3)
             for _ in range(ATTEMPT_LIMIT - 1):
                 self.assertTrue(attempt_allowed("other"))
             self.assertFalse(attempt_allowed("other"))

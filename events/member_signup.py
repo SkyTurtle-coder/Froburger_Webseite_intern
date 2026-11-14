@@ -13,6 +13,7 @@ DENIED_MESSAGE = "Sorry, nur für Froburger."
 MEMBER_ROLES = {"FUX", "BURSCH", "SENIOR", "CONSENIOR", "FUXMAJOR", "AKTUAR", "QUAESTOR", "ALTFROBURGER"}
 BLOCK_SECONDS = (30, 60, 120, 300, 600, 1800, 3600, 7200, 21600, 43200, 86400)
 FAILURE_THRESHOLD = 5
+NETWORK_FAILURE_THRESHOLD = 20
 ATTEMPT_LIMIT = 120
 
 
@@ -37,61 +38,85 @@ def resolve_member(vulgo):
     return member
 
 
-def attempt_allowed(client_key):
+def window_keys(client_key, vulgo=""):
+    """Returns (network_key, visitor_key); neither contains a raw IP or name.
+
+    Two windows keep one person's typos from locking out a whole shared
+    network (e.g. the WLAN at a Stamm): the visitor window is bound to the
+    network *and* the attempted vulgo and blocks after FAILURE_THRESHOLD
+    failures; the network window counts every failure and blocks everyone
+    behind that address only after NETWORK_FAILURE_THRESHOLD failures, which
+    still stops an attacker who rotates through vulgos.
+    """
+    name = EventSignup.normalize_vulgo(vulgo)[:80] if isinstance(vulgo, str) else ""
+    network = hashlib.sha256(client_key.encode()).hexdigest()
+    visitor = hashlib.sha256(f"{client_key}\n{name}".encode()).hexdigest()
+    return network, visitor
+
+
+def _expire_penalty(window, now):
+    if window.penalty_reset_at and window.penalty_reset_at <= now:
+        window.failed_attempts = 0
+        window.penalty_level = 0
+        window.blocked_until = None
+        window.penalty_reset_at = None
+
+
+def attempt_allowed(client_key, vulgo=""):
     """Database-backed, shared between workers; count failures and successes.
 
-    One window across events and operations prevents switching slugs or vulgos
-    from resetting the limit. Keys contain no raw IP address or member name.
+    Both windows span events and operations, so switching slugs does not reset
+    a limit. Windows are always locked in the order network, visitor.
     """
-    key = hashlib.sha256(client_key.encode()).hexdigest()
+    network_key, visitor_key = window_keys(client_key, vulgo)
     now = timezone.now()
     with transaction.atomic():
-        SignupAttemptWindow.objects.get_or_create(key=key, defaults={"expires_at": now})
-        window = SignupAttemptWindow.objects.select_for_update().get(key=key)
-        if window.blocked_until and window.blocked_until > now:
-            # Requests during a lock neither query members nor extend the lock.
+        SignupAttemptWindow.objects.get_or_create(key=network_key, defaults={"expires_at": now})
+        network = SignupAttemptWindow.objects.select_for_update().get(key=network_key)
+        # The visitor window is only created by a failure, never by a mere request.
+        visitor = SignupAttemptWindow.objects.select_for_update().filter(key=visitor_key).first()
+        for window in (network, visitor):
+            if window and window.blocked_until and window.blocked_until > now:
+                # Requests during a lock neither query members nor extend the lock.
+                return False
+        _expire_penalty(network, now)
+        if visitor:
+            _expire_penalty(visitor, now)
+            visitor.save()
+        if network.expires_at <= now:
+            network.attempts = 0
+            network.expires_at = now + timedelta(minutes=10)
+        if network.attempts >= ATTEMPT_LIMIT:
             return False
-        if window.penalty_reset_at and window.penalty_reset_at <= now:
-            window.failed_attempts = 0
-            window.penalty_level = 0
-            window.blocked_until = None
-            window.penalty_reset_at = None
-        if window.expires_at <= now:
-            window.attempts = 0
-            window.expires_at = now + timedelta(minutes=10)
-        if window.attempts >= ATTEMPT_LIMIT:
-            return False
-        window.attempts += 1
-        window.save()
+        network.attempts += 1
+        network.save()
     SignupAttemptWindow.objects.filter(expires_at__lt=now - timedelta(days=1)).filter(
         Q(penalty_reset_at__isnull=True) | Q(penalty_reset_at__lte=now)
     ).delete()
     return True
 
 
-def record_failure(client_key):
-    """Count all indistinguishable denials, not only unknown member names.
+def record_failure(client_key, vulgo=""):
+    """Count every denial of a request that passed attempt_allowed.
 
-    Otherwise lock behaviour would itself become a membership oracle. A valid
-    attempt does not erase history; reset after 24 hours without failures,
-    measured from the end of the last block when one was imposed.
+    A valid attempt does not erase history; reset after 24 hours without
+    failures, measured from the end of the last block when one was imposed.
     """
-    key = hashlib.sha256(client_key.encode()).hexdigest()
     now = timezone.now()
+    thresholds = zip(window_keys(client_key, vulgo), (NETWORK_FAILURE_THRESHOLD, FAILURE_THRESHOLD))
     with transaction.atomic():
-        SignupAttemptWindow.objects.get_or_create(key=key, defaults={"expires_at": now})
-        window = SignupAttemptWindow.objects.select_for_update().get(key=key)
-        if window.blocked_until and window.blocked_until > now:
-            return
-        if window.penalty_reset_at and window.penalty_reset_at <= now:
-            window.failed_attempts = 0
-            window.penalty_level = 0
-        window.failed_attempts += 1
-        window.penalty_reset_at = now + timedelta(days=1)
-        if window.failed_attempts >= FAILURE_THRESHOLD:
-            duration = BLOCK_SECONDS[min(window.penalty_level, len(BLOCK_SECONDS) - 1)]
-            window.blocked_until = now + timedelta(seconds=duration)
-            window.penalty_level = min(window.penalty_level + 1, len(BLOCK_SECONDS))
-            window.failed_attempts = 0
-            window.penalty_reset_at = window.blocked_until + timedelta(days=1)
-        window.save()
+        for key, threshold in thresholds:
+            SignupAttemptWindow.objects.get_or_create(key=key, defaults={"expires_at": now})
+            window = SignupAttemptWindow.objects.select_for_update().get(key=key)
+            if window.blocked_until and window.blocked_until > now:
+                continue
+            _expire_penalty(window, now)
+            window.failed_attempts += 1
+            window.penalty_reset_at = now + timedelta(days=1)
+            if window.failed_attempts >= threshold:
+                duration = BLOCK_SECONDS[min(window.penalty_level, len(BLOCK_SECONDS) - 1)]
+                window.blocked_until = now + timedelta(seconds=duration)
+                window.penalty_level = min(window.penalty_level + 1, len(BLOCK_SECONDS))
+                window.failed_attempts = 0
+                window.penalty_reset_at = window.blocked_until + timedelta(days=1)
+            window.save()

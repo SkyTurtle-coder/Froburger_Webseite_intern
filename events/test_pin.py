@@ -87,6 +87,26 @@ class SignupPinTests(TestCase):
         self.signup.refresh_from_db()
         self.assertEqual(self.signup.pin_failed_attempts, 0)
 
+    def test_lock_escalates_until_correct_pin_or_admin_reset(self):
+        from .public_views import PIN_LOCK_SECONDS
+        for duration in (*PIN_LOCK_SECONDS, PIN_LOCK_SECONDS[-1]):
+            before = timezone.now()
+            for attempt in range(5):
+                self.assertEqual(self.post(operation="read", vulgo="Newton", pin="9999").status_code, 403)
+            self.signup.refresh_from_db()
+            self.assertGreaterEqual(self.signup.pin_locked_until, before + timedelta(seconds=duration))
+            self.assertLessEqual(self.signup.pin_locked_until, timezone.now() + timedelta(seconds=duration))
+            # Even the correct PIN is refused while locked.
+            self.assertEqual(self.post(operation="read", vulgo="Newton", pin="01234").status_code, 429)
+            EventSignup.objects.filter(pk=self.signup.pk).update(pin_locked_until=timezone.now() - timedelta(seconds=1))
+        self.assertEqual(self.post(operation="read", vulgo="Newton", pin="01234").status_code, 200)
+        self.signup.refresh_from_db()
+        self.assertEqual(self.signup.pin_penalty_level, 0)
+        EventSignup.objects.filter(pk=self.signup.pk).update(pin_penalty_level=3)
+        self.signup.refresh_from_db()
+        self.signup.set_pin("4321")
+        self.assertEqual(self.signup.pin_penalty_level, 0)
+
     def test_legacy_deleted_closed_and_disabled(self):
         self.signup.pin_hash = ""
         self.signup.save()

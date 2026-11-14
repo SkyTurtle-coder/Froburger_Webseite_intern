@@ -167,6 +167,13 @@ class Event(models.Model):
         return f"{settings.PUBLIC_WORDPRESS_SITE_URL}/anlaesse/#event-{self.slug}"
 
     @property
+    def wordpress_signup_url(self):
+        """Signup form on the WordPress detail page (used for internal events)."""
+        if not settings.PUBLIC_WORDPRESS_SITE_URL:
+            return ""
+        return f"{settings.PUBLIC_WORDPRESS_SITE_URL}{self.public_detail_path}#anmelden"
+
+    @property
     def signup_deadline(self):
         if self.signup_deadline_at:
             return self.signup_deadline_at
@@ -294,6 +301,7 @@ class EventSignup(models.Model):
     pin_hash = models.CharField(max_length=128, blank=True, editable=False)
     pin_failed_attempts = models.PositiveSmallIntegerField(default=0, editable=False)
     pin_locked_until = models.DateTimeField(null=True, blank=True, editable=False)
+    pin_penalty_level = models.PositiveSmallIntegerField(default=0, editable=False)
     deleted_at = models.DateTimeField(null=True, blank=True)
     deleted_by = models.ForeignKey(
         settings.AUTH_USER_MODEL,
@@ -335,6 +343,7 @@ class EventSignup(models.Model):
         self.pin_hash = make_password(pin)
         self.pin_failed_attempts = 0
         self.pin_locked_until = None
+        self.pin_penalty_level = 0
 
     def clean(self):
         errors = {}
