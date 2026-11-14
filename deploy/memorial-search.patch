@@ -1,0 +1,58 @@
+--- a/accounts/views.py
++++ b/accounts/views.py
+@@ -331,7 +331,20 @@
+ 
+     def get_context_data(self, **kwargs):
+         context = super().get_context_data(**kwargs)
+-        context["memorial_entries"] = memorial_queryset()
++        query = self.request.GET.get("q", "").strip()
++        entries = memorial_queryset()
++        total = entries.count()
++        for term in query.split():
++            entries = entries.filter(
++                Q(display_name__icontains=term)
++                | Q(member_profile__first_name__icontains=term)
++                | Q(member_profile__last_name__icontains=term)
++                | Q(member_profile__vulgo__icontains=term)
++            )
++        context["memorial_entries"] = entries
++        context["active_query"] = query
++        context["memorial_total"] = total
++        context["memorial_count"] = entries.count() if query else total
+         context["can_manage_memorial_entries"] = self.request.user.profile.can_manage_roles()
+         return context
+ 
+--- a/templates/accounts/memorial_page.html
++++ b/templates/accounts/memorial_page.html
+@@ -15,6 +15,22 @@
+         </div>
+         {% endif %}
+     </div>
++
++    <form method="get" class="filter-bar filter-bar--members" role="search" aria-label="Totentafel durchsuchen">
++        <div class="field">
++            <label for="id_memorial_q">Suche</label>
++            <input id="id_memorial_q" type="search" name="q" value="{{ active_query }}" placeholder="Name oder v/o">
++        </div>
++        <div class="filter-bar__actions">
++            <button type="submit" class="button">Suchen</button>
++            {% if active_query %}
++            <a href="{% url 'memorial-page' %}" class="button button--ghost">Zurücksetzen</a>
++            {% endif %}
++        </div>
++    </form>
++    <p class="panel__lead" role="status">
++        {% if active_query %}{{ memorial_count }} von {{ memorial_total }} Einträgen gefunden{% else %}{{ memorial_total }} Einträge{% endif %}
++    </p>
+ 
+     <div class="table-wrap avf-memorial-table-wrap">
+         <table class="table table--public avf-memorial-table">
+@@ -53,7 +69,7 @@
+                 </tr>
+                 {% empty %}
+                 <tr class="avf-memorial-row">
+-                    <td colspan="3" class="avf-memorial-empty">Noch keine veröffentlichten Einträge vorhanden.</td>
++                    <td colspan="3" class="avf-memorial-empty">{% if active_query %}Keine Einträge für „{{ active_query }}“ gefunden.{% else %}Noch keine veröffentlichten Einträge vorhanden.{% endif %}</td>
+                 </tr>
+                 {% endfor %}
+             </tbody>

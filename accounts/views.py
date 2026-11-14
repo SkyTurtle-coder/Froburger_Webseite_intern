@@ -331,7 +331,20 @@ class MemorialPageView(LoginRequiredMixin, TemplateView):
 
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
-        context["memorial_entries"] = memorial_queryset()
+        query = self.request.GET.get("q", "").strip()
+        entries = memorial_queryset()
+        total = entries.count()
+        for term in query.split():
+            entries = entries.filter(
+                Q(display_name__icontains=term)
+                | Q(member_profile__first_name__icontains=term)
+                | Q(member_profile__last_name__icontains=term)
+                | Q(member_profile__vulgo__icontains=term)
+            )
+        context["memorial_entries"] = entries
+        context["active_query"] = query
+        context["memorial_total"] = total
+        context["memorial_count"] = entries.count() if query else total
         context["can_manage_memorial_entries"] = self.request.user.profile.can_manage_roles()
         return context
 

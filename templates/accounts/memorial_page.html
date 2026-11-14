@@ -16,6 +16,22 @@
         {% endif %}
     </div>
 
+    <form method="get" class="filter-bar filter-bar--members" role="search" aria-label="Totentafel durchsuchen">
+        <div class="field">
+            <label for="id_memorial_q">Suche</label>
+            <input id="id_memorial_q" type="search" name="q" value="{{ active_query }}" placeholder="Name oder v/o">
+        </div>
+        <div class="filter-bar__actions">
+            <button type="submit" class="button">Suchen</button>
+            {% if active_query %}
+            <a href="{% url 'memorial-page' %}" class="button button--ghost">Zurücksetzen</a>
+            {% endif %}
+        </div>
+    </form>
+    <p class="panel__lead" role="status">
+        {% if active_query %}{{ memorial_count }} von {{ memorial_total }} Einträgen gefunden{% else %}{{ memorial_total }} Einträge{% endif %}
+    </p>
+
     <div class="table-wrap avf-memorial-table-wrap">
         <table class="table table--public avf-memorial-table">
             <thead>
@@ -53,7 +69,7 @@
                 </tr>
                 {% empty %}
                 <tr class="avf-memorial-row">
-                    <td colspan="3" class="avf-memorial-empty">Noch keine veröffentlichten Einträge vorhanden.</td>
+                    <td colspan="3" class="avf-memorial-empty">{% if active_query %}Keine Einträge für „{{ active_query }}“ gefunden.{% else %}Noch keine veröffentlichten Einträge vorhanden.{% endif %}</td>
                 </tr>
                 {% endfor %}
             </tbody>
