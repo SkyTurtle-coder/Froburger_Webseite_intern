@@ -1,5 +1,6 @@
 import hashlib
 import json
+import math
 import re
 from datetime import timedelta
 
@@ -19,7 +20,8 @@ from accounts.models import CalendarSubscription
 from . import signing
 from .calendar_service import CalendarFeedService, CalendarResponseBuilder
 from .models import Event, EventSignup, EventSignupColumn
-from .member_signup import DENIED_MESSAGE, attempt_allowed, is_internal, record_failure, resolve_member
+from .member_signup import (DENIED_MESSAGE, attempt_allowed, attempt_status, is_internal, record_failure,
+                            resolve_member)
 
 
 SIGNUP_RATE_LIMIT_SECONDS = 15
@@ -217,8 +219,41 @@ def _private_calendar_rate_limited(token_hash, request):
     return count > PRIVATE_CALENDAR_RATE_LIMIT_MAX
 
 
-def _error_response(code, message, status):
-    return JsonResponse({"success": False, "code": code, "message": message}, status=status)
+LOCKED_MESSAGE = "Zu viele Fehlversuche. Bitte versuche es später erneut oder kontaktiere den Admin."
+
+
+def _error_response(code, message, status, **extra):
+    return JsonResponse({"success": False, "code": code, "message": message, **extra}, status=status)
+
+
+def _pin_lock_state(event, vulgo):
+    """PIN lock of the signup a blocked visitor is asking for, if any."""
+    if not isinstance(vulgo, str) or len(vulgo) > 80:
+        return None
+    locked_until = (
+        event.signups.filter(normalized_vulgo=EventSignup.normalize_vulgo(vulgo))
+        .values_list("pin_locked_until", flat=True)
+        .first()
+    )
+    return (0, locked_until) if locked_until else None
+
+
+def _lock_fields(client_key, vulgo, pin_state=None):
+    """Lets WordPress show "noch n Versuche" and disable the forms while locked."""
+    remaining, locked_until = attempt_status(client_key, vulgo)
+    pin_remaining, pin_locked_until = pin_state or (None, None)
+    now = timezone.now()
+    if pin_locked_until and pin_locked_until > now:
+        locked_until = max(locked_until or pin_locked_until, pin_locked_until)
+    elif pin_remaining is not None:
+        remaining = min(remaining, pin_remaining)
+    if not locked_until:
+        return {"attempts_remaining": max(0, remaining)}
+    return {
+        "attempts_remaining": 0,
+        "locked_until": int(math.ceil(locked_until.timestamp())),
+        "retry_after": max(1, int(math.ceil((locked_until - now).total_seconds()))),
+    }
 
 
 def _parse_request_payload(request):
@@ -400,9 +435,10 @@ def v1_event_signup_api(request, slug):
     attempted_vulgo = None
     duplicate_message = "Fuer diesen Anlass besteht bereits eine Anmeldung mit diesem Vulgo."
 
-    def deny_member():
+    def deny_member(pin_state=None):
         record_failure(client_key, attempted_vulgo)
-        return _error_response("member_signup_denied", DENIED_MESSAGE, 403)
+        return _error_response("member_signup_denied", DENIED_MESSAGE, 403,
+                               **_lock_fields(client_key, attempted_vulgo, pin_state))
 
     try:
         # MariaDB cannot create the conditional unique constraint used for
@@ -427,21 +463,32 @@ def v1_event_signup_api(request, slug):
             # Only trusted, HMAC-authenticated callers can supply this opaque
             # visitor key. Older callers share a restrictive proxy-IP fallback.
             client_key = payload.pop("client_key", None)
+            if not isinstance(client_key, str) or re.fullmatch(r"[a-f0-9]{64}", client_key) is None:
+                client_key = "proxy:" + _client_ip(request)
+            attempted_vulgo = payload.get("vulgo")
+            operation = payload.get("operation", "create")
             member = None
             if is_internal(event):
-                if not isinstance(client_key, str) or re.fullmatch(r"[a-f0-9]{64}", client_key) is None:
-                    client_key = "proxy:" + _client_ip(request)
-                attempted_vulgo = payload.get("vulgo")
                 if not attempt_allowed(client_key, attempted_vulgo):
-                    return _error_response("member_signup_denied", DENIED_MESSAGE, 403)
+                    return _error_response("member_signup_denied", DENIED_MESSAGE, 403,
+                                           **_lock_fields(client_key, attempted_vulgo, _pin_lock_state(event, attempted_vulgo)))
                 member = resolve_member(attempted_vulgo)
                 if member is None:
                     return deny_member()
-            operation = payload.get("operation", "create")
+            elif operation in ("read", "update") and not attempt_allowed(client_key, attempted_vulgo):
+                # PIN checks on open events share the visitor lockout, so a
+                # wrong vulgo or PIN locks visibly instead of failing forever.
+                return _error_response("pin_locked", LOCKED_MESSAGE, 429,
+                                       **_lock_fields(client_key, attempted_vulgo, _pin_lock_state(event, attempted_vulgo)))
             if operation in ("read", "update"):
-                response = _edit_signup(event, payload, operation, member=member)
+                response, pin_state = _edit_signup(event, payload, operation, member=member)
                 if is_internal(event) and response.status_code >= 400:
-                    return deny_member()
+                    return deny_member(pin_state)
+                if response.status_code in (403, 429):
+                    record_failure(client_key, attempted_vulgo)
+                    body = json.loads(response.content)
+                    body.update(_lock_fields(client_key, attempted_vulgo, pin_state))
+                    return JsonResponse(body, status=response.status_code)
                 return response
             if operation != "create":
                 if is_internal(event):
@@ -510,7 +557,7 @@ def _edit_signup(event, payload, operation, member=None):
     if (set(payload) - allowed or not isinstance(vulgo, str) or len(vulgo) > 80
             or not isinstance(pin, str) or re.fullmatch(r"[0-9]{4,6}", pin) is None
             or payload.get("website", "")):
-        return _error_response("invalid_credentials", "Vulgo oder PIN ungültig. PIN vergessen? Bitte kontaktiere den Admin.", 403)
+        return _error_response("invalid_credentials", "Vulgo oder PIN ungültig. PIN vergessen? Bitte kontaktiere den Admin.", 403), None
     signup = event.signups.select_for_update().filter(
         normalized_vulgo=EventSignup.normalize_vulgo(vulgo)
     ).first()
@@ -522,8 +569,9 @@ def _edit_signup(event, payload, operation, member=None):
             signup = None
     now = timezone.now()
     if signup and signup.pin_locked_until and signup.pin_locked_until > now:
-        return _error_response("pin_locked", "Zu viele Fehlversuche. Bitte versuche es später erneut oder kontaktiere den Admin.", 429)
+        return _error_response("pin_locked", LOCKED_MESSAGE, 429), (0, signup.pin_locked_until)
     if not signup or not signup.pin_hash or not check_password(pin, signup.pin_hash):
+        pin_state = None
         if signup and signup.pin_hash:
             attempts = 0 if signup.pin_locked_until else signup.pin_failed_attempts
             attempts += 1
@@ -538,7 +586,8 @@ def _edit_signup(event, payload, operation, member=None):
                 pin_locked_until=locked_until,
                 pin_penalty_level=level,
             )
-        return _error_response("invalid_credentials", "Vulgo oder PIN ungültig. PIN vergessen? Bitte kontaktiere den Admin.", 403)
+            pin_state = (PIN_LOCK_FAILURES - attempts, locked_until)
+        return _error_response("invalid_credentials", "Vulgo oder PIN ungültig. PIN vergessen? Bitte kontaktiere den Admin.", 403), pin_state
     EventSignup.objects.filter(pk=signup.pk).update(pin_failed_attempts=0, pin_locked_until=None, pin_penalty_level=0)
     signup.pin_failed_attempts = 0
     signup.pin_locked_until = None
@@ -550,7 +599,7 @@ def _edit_signup(event, payload, operation, member=None):
     if operation == "update":
         cleaned, error = _normalize_signup_payload(event, payload)
         if error:
-            return _error_response(*error)
+            return _error_response(*error), None
         signup.attending = cleaned["attending"]
         # Retain data for columns that an administrator has deactivated.
         signup.values = {**signup.values, **cleaned["values"]}
@@ -561,7 +610,7 @@ def _edit_signup(event, payload, operation, member=None):
         "code": "signup_updated" if operation == "update" else "signup_loaded",
         "signup": {"vulgo": signup.vulgo, "attending": signup.attending,
                    "values": {key: value for key, value in signup.values.items() if key in keys}},
-    })
+    }), None
 
 
 @require_safe

@@ -96,6 +96,29 @@ def attempt_allowed(client_key, vulgo=""):
     return True
 
 
+def attempt_status(client_key, vulgo=""):
+    """Returns (attempts_remaining, blocked_until) for the visitor's own windows.
+
+    Only describes the caller's own counters, which advance identically for
+    every kind of denial, so it reveals nothing about members or signups.
+    """
+    now = timezone.now()
+    keys = window_keys(client_key, vulgo)
+    windows = {window.key: window for window in SignupAttemptWindow.objects.filter(key__in=keys)}
+    remaining = FAILURE_THRESHOLD
+    blocked_until = None
+    for key, threshold in zip(keys, (NETWORK_FAILURE_THRESHOLD, FAILURE_THRESHOLD)):
+        window = windows.get(key)
+        failed = 0
+        if window:
+            if window.blocked_until and window.blocked_until > now:
+                blocked_until = max(blocked_until or window.blocked_until, window.blocked_until)
+            if not (window.penalty_reset_at and window.penalty_reset_at <= now):
+                failed = window.failed_attempts
+        remaining = min(remaining, threshold - failed)
+    return (0 if blocked_until else max(0, remaining)), blocked_until
+
+
 def record_failure(client_key, vulgo=""):
     """Count every denial of a request that passed attempt_allowed.
 

@@ -56,7 +56,9 @@ class MemberSignupTests(TestCase):
 
     def assert_denied(self, response):
         self.assertEqual(response.status_code, 403)
-        self.assertEqual(response.json(), {"success": False, "code": "member_signup_denied", "message": DENIED_MESSAGE})
+        body = response.json()
+        self.assertEqual((body["success"], body["code"], body["message"]), (False, "member_signup_denied", DENIED_MESSAGE))
+        self.assertLessEqual(set(body), {"success", "code", "message", "attempts_remaining", "locked_until", "retry_after"})
 
     def test_active_and_alt_members_and_normalization(self):
         for role in ("FUX", "BURSCH", "SENIOR", "CONSENIOR", "FUXMAJOR", "AKTUAR", "QUAESTOR", "ALTFROBURGER"):
@@ -228,6 +230,29 @@ class MemberSignupTests(TestCase):
         self.assertEqual(window.failed_attempts, 0)
         self.assertEqual(self.network().attempts, 5)
         self.assertIsNone(self.network().blocked_until)
+
+    def test_denials_report_remaining_attempts_and_lock_end(self):
+        for expected in (4, 3, 2, 1):
+            body = self.send(vulgo="Unknown").json()
+            self.assertEqual(body["attempts_remaining"], expected)
+            self.assertNotIn("locked_until", body)
+        before = timezone.now().timestamp()
+        for _ in range(2):
+            # The locking attempt and every attempt during the lock look the same.
+            body = self.send(vulgo="Unknown").json()
+            self.assertEqual(body["attempts_remaining"], 0)
+            self.assertGreaterEqual(body["locked_until"], int(before) + 30)
+            self.assertLessEqual(body["locked_until"], timezone.now().timestamp() + 31)
+            self.assertTrue(1 <= body["retry_after"] <= 30)
+
+    def test_internal_pin_lock_reports_the_longer_lock(self):
+        self.assertEqual(self.send().status_code, 201)
+        for expected in (4, 3, 2, 1):
+            self.assertEqual(self.send(operation="read", pin="9999").json()["attempts_remaining"], expected)
+        body = self.send(operation="read", pin="9999").json()
+        self.assertEqual(body["attempts_remaining"], 0)
+        # 15 minutes for the signup's PIN, not only the 30 second visitor lock.
+        self.assertGreater(body["retry_after"], 800)
 
     def test_one_visitors_lock_does_not_block_others_on_the_same_network(self):
         for _ in range(5):

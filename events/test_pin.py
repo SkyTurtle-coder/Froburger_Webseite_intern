@@ -12,7 +12,7 @@ from django.utils import timezone
 
 from accounts.models import Role
 from . import signing
-from .models import Event, EventSignup, EventSignupColumn, SignupAuditLog
+from .models import Event, EventSignup, EventSignupColumn, SignupAttemptWindow, SignupAuditLog
 
 
 @override_settings(PUBLIC_EVENT_SIGNUP_SHARED_SECRET="pin-tests")
@@ -83,9 +83,34 @@ class SignupPinTests(TestCase):
         cache.clear()
         self.assertEqual(self.post(operation="read", vulgo="Newton", pin="01234").status_code, 429)
         EventSignup.objects.filter(pk=self.signup.pk).update(pin_locked_until=timezone.now() - timedelta(seconds=1))
+        SignupAttemptWindow.objects.update(blocked_until=timezone.now() - timedelta(seconds=1))
         self.assertEqual(self.post(operation="read", vulgo="Newton", pin="01234").status_code, 200)
         self.signup.refresh_from_db()
         self.assertEqual(self.signup.pin_failed_attempts, 0)
+
+    def test_wrong_pin_reports_remaining_attempts_then_lock(self):
+        for expected in (4, 3, 2, 1):
+            body = self.post(operation="read", vulgo="Newton", pin="9999").json()
+            self.assertEqual((body["code"], body["attempts_remaining"]), ("invalid_credentials", expected))
+        body = self.post(operation="read", vulgo="Newton", pin="9999").json()
+        self.assertEqual(body["attempts_remaining"], 0)
+        self.assertGreater(body["retry_after"], 800)
+        response = self.post(operation="read", vulgo="Newton", pin="01234")
+        self.assertEqual(response.status_code, 429)
+        self.assertEqual(response.json()["code"], "pin_locked")
+        self.assertGreater(response.json()["retry_after"], 800)
+
+    def test_unknown_vulgo_locks_the_visitor_but_not_signing_up(self):
+        for expected in (4, 3, 2, 1, 0):
+            response = self.post(operation="read", vulgo="Nobody", pin="1234")
+            self.assertEqual(response.status_code, 403)
+            self.assertEqual(response.json()["attempts_remaining"], expected)
+        response = self.post(operation="read", vulgo="Nobody", pin="1234")
+        self.assertEqual((response.status_code, response.json()["code"]), (429, "pin_locked"))
+        self.assertTrue(1 <= response.json()["retry_after"] <= 30)
+        # Other vulgos and new signups from the same address keep working.
+        self.assertEqual(self.post(operation="read", vulgo="Newton", pin="01234").status_code, 200)
+        self.assertEqual(self.post(vulgo="Fresh", attending=True, values={}, pin="1234").status_code, 201)
 
     def test_lock_escalates_until_correct_pin_or_admin_reset(self):
         from .public_views import PIN_LOCK_SECONDS
@@ -99,6 +124,7 @@ class SignupPinTests(TestCase):
             # Even the correct PIN is refused while locked.
             self.assertEqual(self.post(operation="read", vulgo="Newton", pin="01234").status_code, 429)
             EventSignup.objects.filter(pk=self.signup.pk).update(pin_locked_until=timezone.now() - timedelta(seconds=1))
+            SignupAttemptWindow.objects.all().delete()
         self.assertEqual(self.post(operation="read", vulgo="Newton", pin="01234").status_code, 200)
         self.signup.refresh_from_db()
         self.assertEqual(self.signup.pin_penalty_level, 0)
