@@ -6,9 +6,9 @@ function Invoke-Checked {
     if ($LASTEXITCODE -ne 0) { throw "$Exe fehlgeschlagen (Exit $LASTEXITCODE)." }
 }
 $repo = Split-Path -Parent $PSScriptRoot
-$commit = 'd6699d9'
+$commit = 'a6485d7'
 $baseline = '7aee997d49b8d3e5bfd2beffe8ab0ae9061a3a01'
-$previous = '27a4df7'
+$previous = 'd6699d9'
 $release = 'avf-member-signup-' + (Get-Date -Format 'yyyyMMdd-HHmmss')
 $package = Join-Path $env:TEMP $release
 $remote = "/tmp/$release"
@@ -33,4 +33,4 @@ Invoke-Checked ssh @('-i', $key, $target, "umask 077; mkdir '$remote'")
 Invoke-Checked scp @('-i', $key, "$package/new.tar.gz", "$package/base.tar.gz", "$package/previous.tar.gz", "$package/install.sh", "${target}:$remote/")
 $command = 'python3 -c ''import hashlib,sys; sys.exit(hashlib.sha256(open(sys.argv[1], chr(114)+chr(98)).read()).hexdigest() != sys.argv[2])'' ''{0}/install.sh'' ''{1}'' && bash ''{0}/install.sh'' ''{2}'' ''{3}'' ''{4}'' ''{5}''' -f $remote, $scriptHash, $release, $newHash, $baseHash, $previousHash
 Invoke-Checked ssh @('-t', '-i', $key, $target, $command)
-Write-Host 'Backend mit gestaffelter Sperre installiert. WordPress-Paket nur ausfuehren, falls die Mitgliederanmeldung dort noch nicht aktualisiert wurde.'
+Write-Host 'Backend mit oeffentlicher Teilnehmerliste installiert. Jetzt auch das aktualisierte WordPress-Paket deployen.'

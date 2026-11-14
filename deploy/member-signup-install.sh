@@ -79,7 +79,7 @@ django shell -c 'from django.db import connection; from django.db.migrations.exe
 phase=migrating
 django migrate events 0013_progressive_signup_lock --noinput
 phase=migrated
-django shell -c 'from events.models import Event,EventSignup,SignupAttemptWindow; from events.public_views import _detail_payload; from events.member_signup import is_internal, BLOCK_SECONDS; list(EventSignup.objects.values_list("member_profile_id",flat=True)[:1]); list(SignupAttemptWindow.objects.values("failed_attempts","penalty_level","blocked_until","penalty_reset_at")[:1]); assert BLOCK_SECONDS[:7] == (30,60,120,300,600,1800,3600); assert all(_detail_payload(e)["signups"] == [] for e in Event.objects.all() if is_internal(e))'
+django shell -c 'from events.models import Event,EventSignup,SignupAttemptWindow; from events.public_views import _detail_payload; from events.member_signup import is_internal, BLOCK_SECONDS; list(EventSignup.objects.values_list("member_profile_id",flat=True)[:1]); list(SignupAttemptWindow.objects.values("failed_attempts","penalty_level","blocked_until","penalty_reset_at")[:1]); assert BLOCK_SECONDS[:7] == (30,60,120,300,600,1800,3600); assert all(len(_detail_payload(e)["signups"]) == e.signups.public_visible().count() for e in Event.objects.all() if is_internal(e))'
 sudo systemctl start avf-intern
 ready=0
 for attempt in 1 2 3 4 5; do
