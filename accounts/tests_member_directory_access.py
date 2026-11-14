@@ -146,4 +146,3 @@ class MemberDirectoryAccessTests(TestCase):
         })
         self.assertEqual(response.status_code, 302)
         self.assertTrue(User.objects.filter(email="new@example.com").exists())
-
