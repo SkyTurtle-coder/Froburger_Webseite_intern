@@ -115,11 +115,15 @@ class MemberSignupTests(TestCase):
         for operation in ("read", "update"):
             self.assert_denied(self.send(operation=operation))
 
-    def test_internal_payload_hides_participants_and_disables_cache(self):
+    def test_internal_payload_shows_public_participants_and_disables_cache(self):
         self.assertEqual(self.send().status_code, 201)
+        EventSignup.objects.create(event=self.event, vulgo="Hidden", attending=True, is_public=False)
+        deleted = EventSignup.objects.create(event=self.event, vulgo="Deleted", attending=True)
+        deleted.delete()
         response = self.client.get(reverse("api-v1-event-detail", args=[self.event.slug]))
-        self.assertEqual(response.json()["signups"], [])
-        self.assertNotIn(b"Alpha Beta", response.content)
+        self.assertEqual(len(response.json()["signups"]), 1)
+        self.assertEqual(response.json()["signups"][0]["vulgo"], "Alpha Beta")
+        self.assertNotIn(b"pin_hash", response.content)
         self.assertIn("no-store", response["Cache-Control"])
 
     def test_direct_public_form_cannot_bypass_policy(self):

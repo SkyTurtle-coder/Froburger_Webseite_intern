@@ -284,7 +284,7 @@ class PublicEventDetailView(DetailView):
 
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
-        signups = [] if is_internal(self.object) else list(self.object.signups.public_visible().order_by("created_at", "pk"))
+        signups = list(self.object.signups.public_visible().order_by("created_at", "pk"))
         signup_columns = [column for column in self.object.active_signup_columns() if column.is_public]
         signup_rows = [
             {

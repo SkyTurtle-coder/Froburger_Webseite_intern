@@ -89,7 +89,7 @@ def _detail_payload(event):
     public_columns = [column for column in active_columns if column.is_public]
 
     signups = []
-    for signup in ([] if is_internal(event) else event.signups.public_visible().order_by("created_at", "pk")):
+    for signup in event.signups.public_visible().order_by("created_at", "pk"):
         values = {}
         for column in public_columns:
             values[column.key] = _serialize_public_value(column, signup.values.get(column.key))

@@ -93,7 +93,6 @@
                 </aside>
             </section>
 
-            {% if not event.is_internal and event.status != 'INTERN' %}
             <section class="panel panel--public-table">
                 <div class="panel__header">
                     <div>
@@ -132,7 +131,6 @@
                 </div>
             </section>
 
-            {% endif %}
             {% if wordpress_fallback_url %}
             <section class="panel panel--narrow panel--public-link">
                 <div class="panel__header">
