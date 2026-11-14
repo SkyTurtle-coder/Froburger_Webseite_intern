@@ -1,0 +1,29 @@
+--- a/static/css/app.css
++++ b/static/css/app.css
+@@ -2721,13 +2721,13 @@
+ }
+ 
+ .member-identity__avatar {
+-    flex: 0 0 44px;
+-    width: 44px;
+-    height: 44px;
++    flex: 0 0 64px;
++    width: 64px;
++    height: 64px;
+ }
+ 
+ .member-identity__avatar .avatar-card__media {
+-    border-radius: 50%;
++    border-radius: 12px;
+ }
+ 
+ .member-identity__avatar .avatar-card__image {
+@@ -2735,7 +2735,7 @@
+ }
+ 
+ .member-identity__avatar .avatar-card__placeholder {
+-    font-size: 1rem;
++    font-size: 1.4rem;
+ }
+ 
+ .member-identity > a {

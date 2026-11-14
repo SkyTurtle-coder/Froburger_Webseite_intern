@@ -1,0 +1,100 @@
+diff --git a/accounts/views.py b/accounts/views.py
+index b131577..8425870 100644
+--- a/accounts/views.py
++++ b/accounts/views.py
+@@ -239,10 +239,8 @@ class ProfileDetailView(LoginRequiredMixin, DetailView):
+     context_object_name = "profile_obj"
+ 
+     def get_queryset(self):
+-        user = self.request.user
+-        if user.profile.can_manage_roles():
+-            return Profile.objects.select_related("user").prefetch_related("roles")
+-        return Profile.objects.filter(pk=user.profile.pk).select_related("user").prefetch_related("roles")
++        # Reading member profiles does not grant access to the separate write views.
++        return Profile.objects.select_related("user").prefetch_related("roles")
+ 
+     def get_context_data(self, **kwargs):
+         context = super().get_context_data(**kwargs)
+@@ -426,8 +424,6 @@ def profile_photo_view(request, pk):
+     if not request.user.is_authenticated:
+         raise Http404
+     profile = get_object_or_404(Profile, pk=pk)
+-    if not request.user.profile.can_manage_roles() and request.user.profile.pk != profile.pk:
+-        raise Http404
+     if not profile.photo:
+         raise Http404
+     file_name = Path(profile.photo.name).name
+diff --git a/static/css/app.css b/static/css/app.css
+index cc0d44c..5d535e5 100644
+--- a/static/css/app.css
++++ b/static/css/app.css
+@@ -2712,3 +2712,33 @@ h3 {
+         min-height: 2rem;
+     }
+ }
++
++/* Compact profile portraits beside names in the member directory. */
++.member-identity {
++    display: flex;
++    align-items: center;
++    gap: 12px;
++}
++
++.member-identity__avatar {
++    flex: 0 0 44px;
++    width: 44px;
++    height: 44px;
++}
++
++.member-identity__avatar .avatar-card__media {
++    border-radius: 50%;
++}
++
++.member-identity__avatar .avatar-card__image {
++    display: block;
++}
++
++.member-identity__avatar .avatar-card__placeholder {
++    font-size: 1rem;
++}
++
++.member-identity > a {
++    min-width: 0;
++    overflow-wrap: anywhere;
++}
+diff --git a/templates/accounts/member_directory.html b/templates/accounts/member_directory.html
+index d6dda1f..b793f49 100644
+--- a/templates/accounts/member_directory.html
++++ b/templates/accounts/member_directory.html
+@@ -70,11 +70,12 @@
+                 {% for profile in profiles %}
+                 <tr>
+                     <td data-label="Name">
+-                        {% if request.user.profile.pk == profile.pk or request.user.profile.can_manage_roles %}
+-                        <a href="{% url 'profile-detail' profile.pk %}" class="text-link">{{ profile.first_name }} {{ profile.last_name }}</a>
+-                        {% else %}
+-                        {{ profile.first_name }} {{ profile.last_name }}
+-                        {% endif %}
++                        <div class="member-identity">
++                            <div class="member-identity__avatar" aria-hidden="true">
++                                {% include "partials/profile_avatar.html" with profile=profile %}
++                            </div>
++                            <a href="{% url 'profile-detail' profile.pk %}" class="text-link">{{ profile.first_name }} {{ profile.last_name }}</a>
++                        </div>
+                     </td>
+                     <td data-label="v/o">{{ profile.vulgo|default:"-" }}</td>
+                     <td data-label="E-Mail-Adresse">{{ profile.user.email|default:"-" }}</td>
+diff --git a/templates/accounts/profile_detail.html b/templates/accounts/profile_detail.html
+index bd7f747..ec3e6c8 100644
+--- a/templates/accounts/profile_detail.html
++++ b/templates/accounts/profile_detail.html
+@@ -110,7 +110,9 @@
+                 {% if can_manage_profile %}
+                 <a href="{% url 'profile-password-reset' profile_obj.pk %}" class="button button--ghost">Passwort zur&uuml;cksetzen (Admin)</a>
+                 {% endif %}
++                {% if is_own_profile or can_manage_profile %}
+                 <a href="{% url 'profile-edit' profile_obj.pk %}" class="button">Bearbeiten</a>
++                {% endif %}
+             </div>
+         </div>
+     </div>

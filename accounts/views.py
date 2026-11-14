@@ -239,10 +239,8 @@ class ProfileDetailView(LoginRequiredMixin, DetailView):
     context_object_name = "profile_obj"
 
     def get_queryset(self):
-        user = self.request.user
-        if user.profile.can_manage_roles():
-            return Profile.objects.select_related("user").prefetch_related("roles")
-        return Profile.objects.filter(pk=user.profile.pk).select_related("user").prefetch_related("roles")
+        # Reading member profiles does not grant access to the separate write views.
+        return Profile.objects.select_related("user").prefetch_related("roles")
 
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
@@ -426,8 +424,6 @@ def profile_photo_view(request, pk):
     if not request.user.is_authenticated:
         raise Http404
     profile = get_object_or_404(Profile, pk=pk)
-    if not request.user.profile.can_manage_roles() and request.user.profile.pk != profile.pk:
-        raise Http404
     if not profile.photo:
         raise Http404
     file_name = Path(profile.photo.name).name

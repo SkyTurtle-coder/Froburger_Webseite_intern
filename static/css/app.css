@@ -547,6 +547,10 @@ h3 {
     vertical-align: top;
 }
 
+.table--members td {
+    vertical-align: middle;
+}
+
 .table th {
     color: var(--muted);
     font-size: 0.82rem;
@@ -2711,4 +2715,44 @@ h3 {
     .avf-memorial-action {
         min-height: 2rem;
     }
+}
+
+/* Compact profile portraits beside names in the member directory. */
+.member-identity {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+}
+
+.member-identity__avatar {
+    flex: 0 0 64px;
+    width: 64px;
+    height: 64px;
+}
+
+.member-identity__avatar .avatar-card__media {
+    border-radius: 12px;
+}
+
+.member-identity__avatar .avatar-card__image {
+    display: block;
+}
+
+.member-identity__avatar .avatar-card__placeholder {
+    font-size: 1.4rem;
+}
+
+.member-identity > a {
+    min-width: 0;
+    overflow-wrap: anywhere;
+}
+
+/* One anthracite divider between member entries, including mobile cards. */
+.table--members tbody td,
+.table--members tbody tr {
+    border-bottom: 0;
+}
+
+.table--members tbody tr:not(:last-child) {
+    border-bottom: 1px solid #383e42;
 }

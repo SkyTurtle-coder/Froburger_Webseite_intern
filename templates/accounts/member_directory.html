@@ -70,11 +70,12 @@
                 {% for profile in profiles %}
                 <tr>
                     <td data-label="Name">
-                        {% if request.user.profile.pk == profile.pk or request.user.profile.can_manage_roles %}
-                        <a href="{% url 'profile-detail' profile.pk %}" class="text-link">{{ profile.first_name }} {{ profile.last_name }}</a>
-                        {% else %}
-                        {{ profile.first_name }} {{ profile.last_name }}
-                        {% endif %}
+                        <div class="member-identity">
+                            <div class="member-identity__avatar" aria-hidden="true">
+                                {% include "partials/profile_avatar.html" with profile=profile %}
+                            </div>
+                            <a href="{% url 'profile-detail' profile.pk %}" class="text-link">{{ profile.first_name }} {{ profile.last_name }}</a>
+                        </div>
                     </td>
                     <td data-label="v/o">{{ profile.vulgo|default:"-" }}</td>
                     <td data-label="E-Mail-Adresse">{{ profile.user.email|default:"-" }}</td>

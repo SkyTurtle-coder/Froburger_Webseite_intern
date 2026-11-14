@@ -1,0 +1,16 @@
+--- a/static/css/app.css
++++ b/static/css/app.css
+@@ -2746,3 +2746,13 @@
+     min-width: 0;
+     overflow-wrap: anywhere;
+ }
++
++/* One anthracite divider between member entries, including mobile cards. */
++.table--members tbody td,
++.table--members tbody tr {
++    border-bottom: 0;
++}
++
++.table--members tbody tr:not(:last-child) {
++    border-bottom: 1px solid #383e42;
++}

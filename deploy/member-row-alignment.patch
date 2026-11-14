@@ -1,0 +1,13 @@
+--- a/static/css/app.css
++++ b/static/css/app.css
+@@ -547,6 +547,10 @@
+     vertical-align: top;
+ }
+ 
++.table--members td {
++    vertical-align: middle;
++}
++
+ .table th {
+     color: var(--muted);
+     font-size: 0.82rem;
