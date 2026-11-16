@@ -1,0 +1,180 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="de">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Hilfe | AV Froburger Intern</title>
+    <link rel="stylesheet" href="{% static 'css/app.css' %}">
+</head>
+<body class="help-body">
+    <main class="help-page">
+        <a href="{% url 'login' %}" class="help-back">
+            <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="m15 6-6 6 6 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            Zurück zur Anmeldung
+        </a>
+
+        <header class="help-hero">
+            <span class="help-hero__icon">{% include "partials/icon_lifebuoy.html" %}</span>
+            <div>
+                <p class="help-hero__eyebrow">AV Froburger Intern</p>
+                <h1 class="help-hero__title">Hilfe</h1>
+                <p class="help-hero__lead">Tipps für die erste Anmeldung und schnelle Lösungen, wenn etwas nicht klappt.</p>
+            </div>
+        </header>
+
+        <nav class="help-topics" aria-label="Themen">
+            <a href="#erste-anmeldung" class="help-topic">
+                <span class="help-topic__number">1</span>
+                <span class="help-topic__title">Erste Anmeldung</span>
+                <span class="help-topic__text">Konto aktivieren und Passwort festlegen</span>
+            </a>
+            <a href="#anmelden" class="help-topic">
+                <span class="help-topic__number">2</span>
+                <span class="help-topic__title">Anmelden</span>
+                <span class="help-topic__text">Mit E-Mail oder Vulgo einloggen</span>
+            </a>
+            <a href="#passwort" class="help-topic">
+                <span class="help-topic__number">3</span>
+                <span class="help-topic__title">Passwort vergessen</span>
+                <span class="help-topic__text">Neues Passwort per E-Mail-Link setzen</span>
+            </a>
+            <a href="#probleme" class="help-topic">
+                <span class="help-topic__number">4</span>
+                <span class="help-topic__title">Häufige Probleme</span>
+                <span class="help-topic__text">Fehlermeldungen, E-Mails, Links</span>
+            </a>
+        </nav>
+
+        <section class="help-section" id="erste-anmeldung">
+            <p class="section-kicker">Rubrik 1</p>
+            <h2 class="help-section__title">Erste Anmeldung</h2>
+            <p class="help-section__lead">Dein Konto wird vom Administrator vorbereitet. Das Passwort legst du beim ersten Mal selbst fest.</p>
+            <ol class="help-steps">
+                <li>
+                    <strong>Aktivierung starten</strong>
+                    <span>Klicke auf der Anmeldeseite auf <a href="{% url 'account_activation' %}" class="text-link">Konto erstmals aktivieren</a>.</span>
+                </li>
+                <li>
+                    <strong>E-Mail-Adresse eingeben</strong>
+                    <span>Verwende die Adresse, die beim Verein für dich hinterlegt ist – also jene, an die du die Vereinspost erhältst.</span>
+                </li>
+                <li>
+                    <strong>Link in der E-Mail öffnen</strong>
+                    <span>Du erhältst einen Aktivierungslink. Er ist {{ link_valid_hours }} Stunden gültig und kann nur einmal verwendet werden.</span>
+                </li>
+                <li>
+                    <strong>Passwort festlegen und anmelden</strong>
+                    <span>Wähle dein persönliches Passwort. Danach meldest du dich mit E-Mail oder Vulgo an.</span>
+                </li>
+            </ol>
+            <div class="help-note">
+                <strong>Passwort-Regeln</strong>
+                <ul>
+                    <li>mindestens 8 Zeichen</li>
+                    <li>nicht nur Zahlen</li>
+                    <li>kein allzu gängiges Passwort wie «passwort123»</li>
+                    <li>nicht zu ähnlich wie dein Name oder deine E-Mail-Adresse</li>
+                </ul>
+            </div>
+        </section>
+
+        <section class="help-section" id="anmelden">
+            <p class="section-kicker">Rubrik 2</p>
+            <h2 class="help-section__title">Anmelden</h2>
+            <ul class="help-list">
+                <li>Im ersten Feld kannst du deine <strong>E-Mail-Adresse</strong> oder dein <strong>Vulgo</strong> eingeben. Gross- und Kleinschreibung spielt dabei keine Rolle.</li>
+                <li>Beim <strong>Passwort</strong> wird Gross- und Kleinschreibung unterschieden.</li>
+                <li>Klappt es mit dem Vulgo nicht, versuche es mit der E-Mail-Adresse – sie ist immer eindeutig.</li>
+                <li>Nach {{ session_hours }} Stunden ohne Aktivität wirst du aus Sicherheitsgründen automatisch abgemeldet.</li>
+                <li>An fremden oder gemeinsam genutzten Geräten: am Schluss immer <strong>Abmelden</strong> und das Passwort nicht im Browser speichern.</li>
+            </ul>
+        </section>
+
+        <section class="help-section" id="passwort">
+            <p class="section-kicker">Rubrik 3</p>
+            <h2 class="help-section__title">Passwort vergessen</h2>
+            <ol class="help-steps">
+                <li>
+                    <strong>Link anfordern</strong>
+                    <span>Klicke auf <a href="{% url 'password_reset' %}" class="text-link">Passwort vergessen?</a> und gib die E-Mail-Adresse deines Kontos ein.</span>
+                </li>
+                <li>
+                    <strong>E-Mail öffnen</strong>
+                    <span>Der Link darin ist {{ link_valid_hours }} Stunden gültig. Schau auch im Spam-Ordner nach.</span>
+                </li>
+                <li>
+                    <strong>Neues Passwort setzen</strong>
+                    <span>Danach kannst du dich sofort mit dem neuen Passwort anmelden.</span>
+                </li>
+            </ol>
+            <p class="help-section__text">Wenn du angemeldet bist, kannst du dein Passwort jederzeit im internen Bereich selbst ändern.</p>
+        </section>
+
+        <section class="help-section" id="probleme">
+            <p class="section-kicker">Rubrik 4</p>
+            <h2 class="help-section__title">Häufige Probleme</h2>
+            <div class="help-faq">
+                <details class="help-faq__item">
+                    <summary>«Anmeldung fehlgeschlagen», obwohl das Passwort stimmt</summary>
+                    <div class="help-faq__answer">
+                        <ul>
+                            <li>Prüfe, ob die Feststelltaste aktiv ist, und tippe das Passwort neu ein statt es einzufügen.</li>
+                            <li>Versuche es mit der E-Mail-Adresse statt mit dem Vulgo.</li>
+                            <li>Nach mehreren Fehlversuchen ist die Anmeldung vorübergehend gesperrt – dann erscheint dieselbe Meldung auch mit dem richtigen Passwort. Warte etwa 10 Minuten und versuche es erneut.</li>
+                            <li>Hast du dein Konto noch nie aktiviert? Dann beginne bei <a href="#erste-anmeldung" class="text-link">Erste Anmeldung</a>.</li>
+                        </ul>
+                    </div>
+                </details>
+                <details class="help-faq__item">
+                    <summary>Ich erhalte keine E-Mail</summary>
+                    <div class="help-faq__answer">
+                        <ul>
+                            <li>Schau im Spam- bzw. Junk-Ordner nach und warte ein paar Minuten.</li>
+                            <li>Es wird nur eine E-Mail versendet, wenn die eingegebene Adresse genau jener entspricht, die für dein Konto hinterlegt ist. Hast du mehrere Adressen, probiere die andere.</li>
+                            <li>Fordere den Link nicht mehrmals kurz hintereinander an: Nach einigen Anfragen werden für rund 30 Minuten keine weiteren E-Mails versendet.</li>
+                            <li>Kommt weiterhin nichts an, melde dich beim Administrator.</li>
+                        </ul>
+                    </div>
+                </details>
+                <details class="help-faq__item">
+                    <summary>Der Link ist ungültig oder abgelaufen</summary>
+                    <div class="help-faq__answer">
+                        <ul>
+                            <li>Links sind {{ link_valid_hours }} Stunden gültig und funktionieren nur einmal.</li>
+                            <li>Achte darauf, dass der Link vollständig geöffnet wird – manche E-Mail-Programme umbrechen lange Links.</li>
+                            <li>Fordere einfach einen neuen Link an: <a href="{% url 'account_activation' %}" class="text-link">Konto aktivieren</a> oder <a href="{% url 'password_reset' %}" class="text-link">Passwort zurücksetzen</a>.</li>
+                        </ul>
+                    </div>
+                </details>
+                <details class="help-faq__item">
+                    <summary>Mein neues Passwort wird nicht akzeptiert</summary>
+                    <div class="help-faq__answer">
+                        <p>Das Passwort braucht mindestens 8 Zeichen, darf nicht nur aus Zahlen bestehen, nicht zu gängig sein und deinem Namen oder deiner E-Mail-Adresse nicht zu stark ähneln. Beide Eingabefelder müssen exakt übereinstimmen.</p>
+                    </div>
+                </details>
+                <details class="help-faq__item">
+                    <summary>Ich werde immer wieder abgemeldet</summary>
+                    <div class="help-faq__answer">
+                        <p>Nach {{ session_hours }} Stunden ohne Aktivität endet die Sitzung automatisch. Passiert es häufiger, prüfe, ob dein Browser Cookies für diese Seite zulässt – im privaten Modus oder mit strengen Datenschutz-Einstellungen gehen Anmeldungen verloren.</p>
+                    </div>
+                </details>
+                <details class="help-faq__item">
+                    <summary>Ich habe noch kein Konto oder eine neue E-Mail-Adresse</summary>
+                    <div class="help-faq__answer">
+                        <p>Konten werden vom Administrator angelegt, und auch die hinterlegte E-Mail-Adresse kann nur er anpassen. Melde dich bei ihm, damit er dein Konto vorbereitet oder die Adresse ändert.</p>
+                    </div>
+                </details>
+            </div>
+        </section>
+
+        <footer class="help-footer">
+            <div>
+                <h2 class="help-footer__title">Nichts davon hat geholfen?</h2>
+                <p class="help-footer__text">Wende dich an den Administrator des internen Bereichs und beschreibe kurz, was du versucht hast und welche Meldung erscheint.</p>
+            </div>
+            <a href="{% url 'login' %}" class="button">Zur Anmeldung</a>
+        </footer>
+    </main>
+</body>
+</html>

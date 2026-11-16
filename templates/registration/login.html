@@ -30,6 +30,14 @@
         <p class="login-card__text"><a href="{% url 'account_activation' %}" class="text-link">Konto erstmals aktivieren</a></p>
         <p class="login-card__text"><a href="{% url 'password_reset' %}" class="text-link">Passwort vergessen?</a></p>
         <p class="login-card__text"><a href="{{ public_site_url }}" class="text-link">Zur Webseite</a></p>
+        <a href="{% url 'login_help' %}" class="help-tile">
+            <span class="help-tile__icon">{% include "partials/icon_lifebuoy.html" %}</span>
+            <span class="help-tile__body">
+                <span class="help-tile__title">Hilfe</span>
+                <span class="help-tile__text">Erste Anmeldung, Passwort und häufige Probleme</span>
+            </span>
+            <svg class="help-tile__chevron" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="m9 6 6 6-6 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </a>
     </main>
 </body>
 </html>

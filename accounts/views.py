@@ -1,6 +1,7 @@
 from pathlib import Path
 import unicodedata
 
+from django.conf import settings
 from django.contrib import messages
 from django.contrib.auth import update_session_auth_hash
 from django.contrib.auth.decorators import login_required
@@ -74,6 +75,18 @@ def _build_obituary_document(user, entry, upload):
 class PortalLoginView(LoginView):
     authentication_form = VulgoAuthenticationForm
     redirect_authenticated_user = True
+
+
+class LoginHelpView(TemplateView):
+    """Public help page linked from the login screen (no login required)."""
+
+    template_name = "registration/help.html"
+
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        context["link_valid_hours"] = max(1, settings.PASSWORD_RESET_TIMEOUT // 3600)
+        context["session_hours"] = max(1, settings.SESSION_COOKIE_AGE // 3600)
+        return context
 
 
 class ProfileListView(RoleAccessMixin, ListView):

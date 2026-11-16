@@ -53,6 +53,33 @@ class NavigationAndUiTests(TestCase):
     def setUp(self):
         cache.clear()
 
+    @patch("core.public_site.urlopen")
+    def test_login_page_links_to_public_help_page(self, mock_urlopen):
+        mock_response = mock_urlopen.return_value.__enter__.return_value
+        mock_response.status = 200
+        mock_response.geturl.return_value = "https://avfroburger.ch/"
+
+        response = self.client.get(reverse("login"))
+
+        self.assertContains(response, f'href="{reverse("login_help")}"')
+        self.assertContains(response, "help-tile__title")
+
+    @override_settings(PASSWORD_RESET_TIMEOUT=7200, SESSION_COOKIE_AGE=8 * 60 * 60)
+    @patch("core.public_site.urlopen")
+    def test_help_page_is_public_and_lists_sections(self, mock_urlopen):
+        mock_response = mock_urlopen.return_value.__enter__.return_value
+        mock_response.status = 200
+        mock_response.geturl.return_value = "https://avfroburger.ch/"
+
+        response = self.client.get(reverse("login_help"))
+
+        self.assertEqual(response.status_code, 200)
+        for heading in ("Erste Anmeldung", "Anmelden", "Passwort vergessen", "Häufige Probleme"):
+            self.assertContains(response, heading)
+        self.assertContains(response, "Er ist 2 Stunden gültig")
+        self.assertContains(response, "Nach 8 Stunden ohne Aktivität")
+        self.assertContains(response, f'href="{reverse("login")}"')
+
     @override_settings(
         PUBLIC_WEBSITE_PRIMARY_URL="https://test.avfroburger.ch/",
         PUBLIC_WEBSITE_FALLBACK_URL="https://avfroburger.ch/",

@@ -15,7 +15,7 @@ from django.urls import include, path, reverse_lazy
 from accounts.forms import AccountActivationForm, AccountActivationSetPasswordForm, PortalPasswordResetForm
 from accounts.public_views import v1_public_members_api
 from accounts.tokens import account_activation_token_generator
-from accounts.views import PortalLoginView
+from accounts.views import LoginHelpView, PortalLoginView
 from core.views import DashboardView, healthcheck_view
 from events.public_views import (
     legacy_upcoming_events_api,
@@ -45,6 +45,7 @@ urlpatterns = [
     path("api/v1/public/members/", v1_public_members_api, name="api-v1-public-members"),
     path("accounts/login/", PortalLoginView.as_view(), name="login"),
     path("accounts/logout/", LogoutView.as_view(), name="logout"),
+    path("accounts/hilfe/", LoginHelpView.as_view(), name="login_help"),
     path(
         "accounts/register/",
         PasswordResetView.as_view(
