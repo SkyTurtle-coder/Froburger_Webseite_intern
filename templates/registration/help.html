@@ -7,213 +7,340 @@
     <title>Hilfe | AV Froburger Intern</title>
     <link rel="stylesheet" href="{% static 'css/app.css' %}">
 </head>
-<body class="help-body">
-    <main class="help-page">
-        <a href="{% url 'login' %}" class="help-back">
-            <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="m15 6-6 6 6 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
-            Zurück zur Anmeldung
-        </a>
-
-        <header class="help-hero">
-            <span class="help-hero__icon">{% include "partials/icon_lifebuoy.html" %}</span>
-            <div>
-                <p class="help-hero__eyebrow">AV Froburger Intern</p>
-                <h1 class="help-hero__title">Hilfe</h1>
-                <p class="help-hero__lead">Tipps für die erste Anmeldung und schnelle Lösungen, wenn etwas nicht klappt.</p>
+<body class="help-body" id="top">
+    <header class="help-hero">
+        <span class="help-hero__buoy" aria-hidden="true">{% include "partials/icon_lifebuoy.html" %}</span>
+        <div class="help-wrap">
+            <div class="help-topbar">
+                <a href="{% url 'login' %}" class="help-back">
+                    <svg class="help-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="m15 6-6 6 6 6"/></svg>
+                    Zurück zur Anmeldung
+                </a>
             </div>
-        </header>
+            <div class="help-hero__text">
+                <p class="help-hero__eyebrow">Hilfe zur Anmeldung</p>
+                <h1 class="help-hero__title">Kommst du nicht ins Portal?</h1>
+                <p class="help-hero__lead">Hier findest du Schritt für Schritt die Lösung für die häufigsten Fälle. Klappt es trotzdem nicht, hilft dir eine Ansprechperson weiter.</p>
+            </div>
+            <p class="help-hero__ask" id="wegweiser-title">Was trifft auf dich zu?</p>
+        </div>
+    </header>
 
-        <nav class="help-topics" aria-label="Themen">
-            <a href="#erste-anmeldung" class="help-topic">
-                <span class="help-topic__number">1</span>
-                <span class="help-topic__title">Erste Anmeldung</span>
-                <span class="help-topic__text">Konto aktivieren und Passwort festlegen</span>
-            </a>
-            <a href="#anmelden" class="help-topic">
-                <span class="help-topic__number">2</span>
-                <span class="help-topic__title">Anmelden</span>
-                <span class="help-topic__text">Mit E-Mail oder Vulgo einloggen</span>
-            </a>
-            <a href="#passwort" class="help-topic">
-                <span class="help-topic__number">3</span>
-                <span class="help-topic__title">Passwort vergessen</span>
-                <span class="help-topic__text">Neues Passwort per E-Mail-Link setzen</span>
-            </a>
-            <a href="#probleme" class="help-topic">
-                <span class="help-topic__number">4</span>
-                <span class="help-topic__title">Häufige Probleme</span>
-                <span class="help-topic__text">Fehlermeldungen, E-Mails, Links</span>
-            </a>
+    <main>
+        <nav class="help-guide help-wrap" aria-labelledby="wegweiser-title">
+            <ul class="help-guide__grid">
+                <li>
+                    <a href="#erste-anmeldung" class="help-way">
+                        <span class="help-chip"><svg class="help-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="8" cy="15" r="4"/><path d="M10.8 12.2 20 3m-3.5 3.5L19 9m-5.5.5 2 2"/></svg></span>
+                        <span class="help-way__body">
+                            <span class="help-way__title">Ich bin zum ersten Mal hier</span>
+                            <span class="help-way__text">Konto aktivieren und Passwort festlegen</span>
+                        </span>
+                        <svg class="help-icon help-way__arrow" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 5v14m-6-6 6 6 6-6"/></svg>
+                    </a>
+                </li>
+                <li>
+                    <a href="#anmelden" class="help-way">
+                        <span class="help-chip"><svg class="help-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M14 4h4a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-4M4 12h11m-4-4 4 4-4 4"/></svg></span>
+                        <span class="help-way__body">
+                            <span class="help-way__title">Ich möchte mich anmelden</span>
+                            <span class="help-way__text">Mit E-Mail oder Vulgo und Passwort</span>
+                        </span>
+                        <svg class="help-icon help-way__arrow" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 5v14m-6-6 6 6 6-6"/></svg>
+                    </a>
+                </li>
+                <li>
+                    <a href="#passwort" class="help-way">
+                        <span class="help-chip"><svg class="help-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg></span>
+                        <span class="help-way__body">
+                            <span class="help-way__title">Ich habe mein Passwort vergessen</span>
+                            <span class="help-way__text">Neues Passwort per <span class="help-nowrap">E-Mail-Link</span> festlegen</span>
+                        </span>
+                        <svg class="help-icon help-way__arrow" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 5v14m-6-6 6 6 6-6"/></svg>
+                    </a>
+                </li>
+                <li>
+                    <a href="#probleme" class="help-way">
+                        <span class="help-chip"><svg class="help-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.6 2.2c-.7.4-1.1.9-1.1 1.8M12 17h.01"/></svg></span>
+                        <span class="help-way__body">
+                            <span class="help-way__title">Bei mir klappt etwas nicht</span>
+                            <span class="help-way__text">Fehlermeldungen, fehlende <span class="help-nowrap">E-Mails</span>, ungültige Links</span>
+                        </span>
+                        <svg class="help-icon help-way__arrow" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 5v14m-6-6 6 6 6-6"/></svg>
+                    </a>
+                </li>
+                <li>
+                    <a href="#kontakt" class="help-way">
+                        <span class="help-chip help-chip--warm"><svg class="help-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 6a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2h-7l-4 3.5V17H6a2 2 0 0 1-2-2z"/></svg></span>
+                        <span class="help-way__body">
+                            <span class="help-way__title">Ich möchte jemanden fragen</span>
+                            <span class="help-way__text">Schreib direkt einer Ansprechperson</span>
+                        </span>
+                        <svg class="help-icon help-way__arrow" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 5v14m-6-6 6 6 6-6"/></svg>
+                    </a>
+                </li>
+            </ul>
         </nav>
 
-        <section class="help-section" id="erste-anmeldung">
-            <p class="section-kicker">Rubrik 1</p>
-            <h2 class="help-section__title">Erste Anmeldung</h2>
-            <p class="help-section__lead">Dein Konto wird durch die Administrator(en) vorbereitet. Das Passwort legst du beim ersten Mal selbst fest.</p>
-            <ol class="help-steps">
-                <li>
-                    <strong>Aktivierung starten</strong>
-                    <span>Klicke auf der Anmeldeseite auf <a href="{% url 'account_activation' %}" class="text-link">Konto erstmals aktivieren</a>.</span>
-                </li>
-                <li>
-                    <strong>E-Mail-Adresse eingeben</strong>
-                    <span>Verwende die Adresse, die beim Verein für dich hinterlegt ist – also jene, an die du die Vereinspost erhältst.</span>
-                </li>
-                <li>
-                    <strong>Link in der E-Mail öffnen</strong>
-                    <span>Du erhältst einen Aktivierungslink. Er ist {{ link_valid_hours }} Stunden gültig und kann nur einmal verwendet werden.</span>
-                </li>
-                <li>
-                    <strong>Passwort festlegen und anmelden</strong>
-                    <span>Wähle dein persönliches Passwort. Danach meldest du dich mit E-Mail oder Vulgo an.</span>
-                </li>
-            </ol>
-            <div class="help-note">
-                <strong>Passwort-Regeln</strong>
-                <ul>
-                    <li>mindestens 8 Zeichen</li>
-                    <li>nicht nur Zahlen</li>
-                    <li>kein allzu gängiges Passwort wie «passwort123»</li>
-                    <li>nicht zu ähnlich wie dein Name oder deine E-Mail-Adresse</li>
+        <div class="help-layout help-wrap">
+            <nav class="help-rail" aria-label="Auf dieser Seite">
+                <p class="help-rail__label" aria-hidden="true">Auf dieser Seite</p>
+                <ul class="help-rail__list">
+                    <li><a href="#erste-anmeldung" class="help-rail__link">Erste Anmeldung</a></li>
+                    <li><a href="#anmelden" class="help-rail__link">Anmelden</a></li>
+                    <li><a href="#passwort" class="help-rail__link">Passwort vergessen</a></li>
+                    <li><a href="#probleme" class="help-rail__link">Häufige Probleme</a></li>
+                    <li><a href="#administratoren" class="help-rail__link">Ansprechpersonen</a></li>
+                    <li><a href="#kontakt" class="help-rail__link">Kontakt</a></li>
                 </ul>
+                <a href="{% url 'login' %}" class="button button--ghost help-rail__cta">Zur Anmeldung</a>
+            </nav>
+
+            <div class="help-content">
+                <section class="help-section" id="erste-anmeldung" aria-labelledby="erste-anmeldung-title">
+                    <div class="help-section__head">
+                        <span class="help-chip"><svg class="help-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="8" cy="15" r="4"/><path d="M10.8 12.2 20 3m-3.5 3.5L19 9m-5.5.5 2 2"/></svg></span>
+                        <h2 class="help-section__title" id="erste-anmeldung-title">Erste Anmeldung</h2>
+                        <p class="help-section__lead">Dein Konto wird von den Ansprechpersonen des Portals für dich vorbereitet. Beim ersten Mal aktivierst du es und legst dein Passwort selbst fest.</p>
+                    </div>
+                    <ol class="help-steps">
+                        <li>
+                            <strong class="help-steps__title">Aktivierung starten</strong>
+                            <span class="help-steps__text">Klicke auf der Anmeldeseite auf <a href="{% url 'account_activation' %}" class="text-link">Konto erstmals aktivieren</a>.</span>
+                        </li>
+                        <li>
+                            <strong class="help-steps__title">E-Mail-Adresse eingeben</strong>
+                            <span class="help-steps__text">Nimm die Adresse, die beim Verein für dich hinterlegt ist. Das ist die Adresse, an die du die Vereinspost bekommst.</span>
+                        </li>
+                        <li>
+                            <strong class="help-steps__title">Link in der E-Mail öffnen</strong>
+                            <span class="help-steps__text">Du bekommst eine E-Mail mit einem Aktivierungslink. Er ist {{ link_valid_hours }} Stunden gültig und funktioniert nur einmal.</span>
+                        </li>
+                        <li>
+                            <strong class="help-steps__title">Passwort festlegen und anmelden</strong>
+                            <span class="help-steps__text">Wähle dein persönliches Passwort. Danach meldest du dich mit E-Mail oder Vulgo an.</span>
+                        </li>
+                    </ol>
+                    <div class="help-rules">
+                        <h3 class="help-rules__title">Passwort-Regeln</h3>
+                        <p class="help-rules__text">Dein Passwort wird angenommen, wenn es diese vier Punkte erfüllt:</p>
+                        <ul class="help-rules__list">
+                            <li>mindestens 8 Zeichen</li>
+                            <li>nicht nur Zahlen</li>
+                            <li>kein sehr verbreitetes Passwort wie «passwort123»</li>
+                            <li>nicht zu ähnlich wie dein Name oder deine E-Mail-Adresse</li>
+                        </ul>
+                    </div>
+                </section>
+
+                <section class="help-section" id="anmelden" aria-labelledby="anmelden-title">
+                    <div class="help-section__head">
+                        <span class="help-chip"><svg class="help-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M14 4h4a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-4M4 12h11m-4-4 4 4-4 4"/></svg></span>
+                        <h2 class="help-section__title" id="anmelden-title">Anmelden</h2>
+                        <p class="help-section__lead">Für die Anmeldung brauchst du deine <span class="help-nowrap">E-Mail-Adresse</span> oder dein Vulgo und dein Passwort.</p>
+                    </div>
+                    <div class="help-fields">
+                        <div class="help-fieldcard">
+                            <div class="help-demo" aria-hidden="true">
+                                <span class="help-demo__label">E-Mail oder Vulgo</span>
+                                <span class="help-demo__input">atlas <span class="help-demo__badge">Gross/klein egal</span></span>
+                            </div>
+                            <h3 class="help-fieldcard__title">Feld «E-Mail oder Vulgo»</h3>
+                            <p class="help-fieldcard__text">Gross- und Kleinschreibung spielt hier keine Rolle. Klappt es mit dem Vulgo nicht, nimm deine <span class="help-nowrap">E-Mail-Adresse</span>, denn sie ist immer eindeutig.</p>
+                        </div>
+                        <div class="help-fieldcard">
+                            <div class="help-demo" aria-hidden="true">
+                                <span class="help-demo__label">Passwort</span>
+                                <span class="help-demo__input"><span class="help-demo__dots">••••••••</span> <span class="help-demo__badge help-demo__badge--exact">Gross/klein zählt</span></span>
+                            </div>
+                            <h3 class="help-fieldcard__title">Feld «Passwort»</h3>
+                            <p class="help-fieldcard__text">Hier zählt die Gross- und Kleinschreibung. Tippe das Passwort genau so ein, wie du es festgelegt hast.</p>
+                        </div>
+                    </div>
+                    <div class="help-tips">
+                        <div class="help-tip">
+                            <span class="help-chip"><svg class="help-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg></span>
+                            <div class="help-tip__body">
+                                <h3 class="help-tip__title">Automatische Abmeldung</h3>
+                                <p class="help-tip__text">Nach {{ session_hours }} Stunden ohne Aktivität wirst du aus Sicherheitsgründen automatisch abgemeldet. Melde dich dann einfach wieder an.</p>
+                            </div>
+                        </div>
+                        <div class="help-tip">
+                            <span class="help-chip"><svg class="help-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8m-4-4v4"/></svg></span>
+                            <div class="help-tip__body">
+                                <h3 class="help-tip__title">Fremde oder gemeinsam genutzte Geräte</h3>
+                                <p class="help-tip__text">Klicke am Schluss immer auf <strong>Abmelden</strong>. Speichere dein Passwort auf solchen Geräten nicht im Browser.</p>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+
+                <section class="help-section" id="passwort" aria-labelledby="passwort-title">
+                    <div class="help-section__head">
+                        <span class="help-chip"><svg class="help-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg></span>
+                        <h2 class="help-section__title" id="passwort-title">Passwort vergessen</h2>
+                        <p class="help-section__lead">Ein neues Passwort legst du in drei Schritten selbst fest.</p>
+                    </div>
+                    <ol class="help-steps">
+                        <li>
+                            <strong class="help-steps__title">Link anfordern</strong>
+                            <span class="help-steps__text">Klicke auf <a href="{% url 'password_reset' %}" class="text-link">Passwort vergessen?</a> und gib die E-Mail-Adresse deines Kontos ein.</span>
+                        </li>
+                        <li>
+                            <strong class="help-steps__title">E-Mail öffnen</strong>
+                            <span class="help-steps__text">Der Link darin ist {{ link_valid_hours }} Stunden gültig. Findest du die E-Mail nicht, schau im Spam-Ordner nach.</span>
+                        </li>
+                        <li>
+                            <strong class="help-steps__title">Neues Passwort festlegen</strong>
+                            <span class="help-steps__text">Öffne den Link und wähle ein neues Passwort. Danach kannst du dich sofort damit anmelden.</span>
+                        </li>
+                    </ol>
+                    <p class="help-aside">
+                        <svg class="help-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="9"/><path d="M12 11v5m0-8h.01"/></svg>
+                        <span>Wenn du angemeldet bist, kannst du dein Passwort jederzeit im internen Bereich selbst ändern.</span>
+                    </p>
+                </section>
+
+                <section class="help-section" id="probleme" aria-labelledby="probleme-title">
+                    <div class="help-section__head">
+                        <span class="help-chip"><svg class="help-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.6 2.2c-.7.4-1.1.9-1.1 1.8M12 17h.01"/></svg></span>
+                        <h2 class="help-section__title" id="probleme-title">Häufige Probleme</h2>
+                        <p class="help-section__lead">Wähle die Situation, die zu dir passt.</p>
+                    </div>
+                    <div class="help-faq">
+                        <details class="help-faq__item">
+                            <summary>Es heisst «Anmeldung fehlgeschlagen», obwohl mein Passwort stimmt</summary>
+                            <div class="help-faq__answer">
+                                <ul>
+                                    <li>Prüfe, ob die Feststelltaste eingeschaltet ist. Tippe das Passwort von Hand ein, statt es einzufügen.</li>
+                                    <li>Versuche es mit deiner E-Mail-Adresse statt mit dem Vulgo.</li>
+                                    <li>Nach mehreren Fehlversuchen ist die Anmeldung vorübergehend gesperrt. Dann erscheint dieselbe Meldung auch mit dem richtigen Passwort. Warte etwa 10 Minuten und versuche es noch einmal.</li>
+                                    <li>Hast du dein Konto noch nie aktiviert? Dann beginne bei <a href="#erste-anmeldung" class="text-link">Erste Anmeldung</a>.</li>
+                                </ul>
+                            </div>
+                        </details>
+                        <details class="help-faq__item">
+                            <summary>Ich bekomme keine E-Mail</summary>
+                            <div class="help-faq__answer">
+                                <ul>
+                                    <li>Warte ein paar Minuten und schau im Spam- oder Junk-Ordner nach.</li>
+                                    <li>Eine E-Mail wird nur verschickt, wenn die eingegebene Adresse genau mit der Adresse deines Kontos übereinstimmt. Hast du mehrere Adressen, probiere die andere.</li>
+                                    <li>Fordere den Link nur einmal an und warte dann. Nach einigen Anfragen kurz hintereinander werden rund 30 Minuten lang keine weiteren E-Mails verschickt.</li>
+                                    <li>Kommt weiterhin nichts an, wende dich an eine <a href="#administratoren" class="text-link">Ansprechperson</a>.</li>
+                                </ul>
+                            </div>
+                        </details>
+                        <details class="help-faq__item">
+                            <summary>Mein Link ist ungültig oder abgelaufen</summary>
+                            <div class="help-faq__answer">
+                                <ul>
+                                    <li>Jeder Link ist {{ link_valid_hours }} Stunden gültig und funktioniert nur einmal.</li>
+                                    <li>Manche E-Mail-Programme brechen lange Links auf mehrere Zeilen um. Achte darauf, dass der ganze Link geöffnet wird.</li>
+                                    <li>Fordere einfach einen neuen Link an: <a href="{% url 'account_activation' %}" class="text-link">Konto aktivieren</a> oder <a href="{% url 'password_reset' %}" class="text-link">Passwort zurücksetzen</a>.</li>
+                                </ul>
+                            </div>
+                        </details>
+                        <details class="help-faq__item">
+                            <summary>Mein neues Passwort wird nicht angenommen</summary>
+                            <div class="help-faq__answer">
+                                <p>Das Passwort braucht mindestens 8 Zeichen und darf nicht nur aus Zahlen bestehen. Es darf kein sehr verbreitetes Passwort sein und deinem Namen oder deiner E-Mail-Adresse nicht zu stark ähneln. Ausserdem musst du es in beiden Feldern genau gleich eingeben.</p>
+                            </div>
+                        </details>
+                        <details class="help-faq__item">
+                            <summary>Ich werde immer wieder abgemeldet</summary>
+                            <div class="help-faq__answer">
+                                <p>Nach {{ session_hours }} Stunden ohne Aktivität wirst du automatisch abgemeldet. Passiert es öfter, prüfe, ob dein Browser Cookies für diese Seite zulässt. Im privaten Modus oder mit strengen Datenschutz-Einstellungen geht deine Anmeldung verloren.</p>
+                            </div>
+                        </details>
+                        <details class="help-faq__item">
+                            <summary>Ich habe noch kein Konto oder eine neue E-Mail-Adresse</summary>
+                            <div class="help-faq__answer">
+                                <p>Konten und hinterlegte E-Mail-Adressen können nur die Ansprechpersonen des Portals einrichten und ändern. Schreib einer <a href="#administratoren" class="text-link">Ansprechperson</a>, damit sie dein Konto vorbereitet oder deine Adresse anpasst.</p>
+                            </div>
+                        </details>
+                    </div>
+                </section>
             </div>
-        </section>
+        </div>
 
-        <section class="help-section" id="anmelden">
-            <p class="section-kicker">Rubrik 2</p>
-            <h2 class="help-section__title">Anmelden</h2>
-            <ul class="help-list">
-                <li>Im ersten Feld kannst du deine <strong>E-Mail-Adresse</strong> oder dein <strong>Vulgo</strong> eingeben. Gross- und Kleinschreibung spielt dabei keine Rolle.</li>
-                <li>Beim <strong>Passwort</strong> wird Gross- und Kleinschreibung unterschieden.</li>
-                <li>Klappt es mit dem Vulgo nicht, versuche es mit der E-Mail-Adresse – sie ist immer eindeutig.</li>
-                <li>Nach {{ session_hours }} Stunden ohne Aktivität wirst du aus Sicherheitsgründen automatisch abgemeldet.</li>
-                <li>An fremden oder gemeinsam genutzten Geräten: am Schluss immer <strong>Abmelden</strong> und das Passwort nicht im Browser speichern.</li>
-            </ul>
-        </section>
+        <div class="help-outro">
+            <div class="help-wrap">
+                <div class="help-outro__grid">
+                    <section class="help-section help-people" id="administratoren" aria-labelledby="administratoren-title">
+                        <div class="help-section__head">
+                            <span class="help-chip"><svg class="help-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0m.5-15.2a3.5 3.5 0 0 1 0 6.4M18 14.2a6.5 6.5 0 0 1 3.5 5.8"/></svg></span>
+                            <h2 class="help-section__title" id="administratoren-title">Wer dir weiterhilft</h2>
+                            {% if administrators %}<p class="help-section__lead">Diese Mitglieder betreuen das Portal als Administrator(en). Sie verwalten die Konten und die hinterlegten E-Mail-Adressen und helfen dir, wenn du nicht weiterkommst.</p>{% endif %}
+                        </div>
+                        <ul class="help-people__list">
+                            {% for administrator in administrators %}
+                            <li class="help-person">
+                                <span class="help-person__avatar" aria-hidden="true">{{ administrator.first_name|slice:":1" }}{{ administrator.last_name|slice:":1" }}</span>
+                                <span class="help-person__body">
+                                    <span class="help-person__name">{{ administrator.first_name }} {{ administrator.last_name }}</span>
+                                    {% if administrator.vulgo %}<span class="help-person__vulgo">v/o {{ administrator.vulgo }}</span>{% endif %}
+                                </span>
+                            </li>
+                            {% empty %}
+                            <li class="help-people__empty">Zurzeit sind keine Administrator(en) als Ansprechpersonen hinterlegt. Wende dich bitte an den Vorstand.</li>
+                            {% endfor %}
+                        </ul>
+                    </section>
 
-        <section class="help-section" id="passwort">
-            <p class="section-kicker">Rubrik 3</p>
-            <h2 class="help-section__title">Passwort vergessen</h2>
-            <ol class="help-steps">
-                <li>
-                    <strong>Link anfordern</strong>
-                    <span>Klicke auf <a href="{% url 'password_reset' %}" class="text-link">Passwort vergessen?</a> und gib die E-Mail-Adresse deines Kontos ein.</span>
-                </li>
-                <li>
-                    <strong>E-Mail öffnen</strong>
-                    <span>Der Link darin ist {{ link_valid_hours }} Stunden gültig. Schau auch im Spam-Ordner nach.</span>
-                </li>
-                <li>
-                    <strong>Neues Passwort setzen</strong>
-                    <span>Danach kannst du dich sofort mit dem neuen Passwort anmelden.</span>
-                </li>
-            </ol>
-            <p class="help-section__text">Wenn du angemeldet bist, kannst du dein Passwort jederzeit im internen Bereich selbst ändern.</p>
-        </section>
+                    <section class="help-section help-contact" id="kontakt" aria-labelledby="kontakt-title">
+                        <div class="help-section__head">
+                            <span class="help-chip help-chip--warm"><svg class="help-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 6a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2h-7l-4 3.5V17H6a2 2 0 0 1-2-2z"/></svg></span>
+                            <h2 class="help-section__title" id="kontakt-title">Schreib uns</h2>
+                            {% if contact_form.recipients %}<p class="help-section__lead">Wähle unter «Administrator(en)» aus, wem du schreiben möchtest, und beschreibe dein Anliegen. Die Antwort bekommst du per E-Mail an die Adresse, die du im Formular angibst.</p>{% endif %}
+                        </div>
+                        {% for message in messages %}
+                        <p class="help-contact__success" role="status">{{ message }}</p>
+                        {% endfor %}
+                        {% if contact_form.recipients %}
+                        <form method="post" action="{% url 'login_help' %}#kontakt" class="form-stack help-contact__form">
+                            {% csrf_token %}
+                            {% if contact_form.errors %}
+                            <div role="alert" class="help-contact__errors">
+                                <p>Deine Nachricht wurde noch nicht gesendet.</p>
+                                {{ contact_form.non_field_errors }}
+                                {% for hidden in contact_form.hidden_fields %}{{ hidden.errors }}{% endfor %}
+                            </div>
+                            {% endif %}
+                            {% for hidden in contact_form.hidden_fields %}{{ hidden }}{% endfor %}
+                            {% for field in contact_form.visible_fields %}
+                            <div class="field{% if field.errors %} field--error{% endif %}">
+                                <label for="{{ field.id_for_label }}">{{ field.label }}</label>
+                                {{ field }}
+                                {{ field.errors }}
+                                {% if field.help_text %}<p class="help-contact__hint" id="{{ field.auto_id }}_helptext">{{ field.help_text }}</p>{% endif %}
+                            </div>
+                            {% endfor %}
+                            <p class="help-contact__privacy">
+                                <svg class="help-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 3 5 6v5c0 4.5 2.9 8.3 7 10 4.1-1.7 7-5.5 7-10V6z"/><path d="m9 12 2 2 4-4"/></svg>
+                                <span>Schick bitte keine Passwörter oder Zugangscodes. Deine Angaben gehen an die Person, die du ausgewählt hast.</span>
+                            </p>
+                            <div class="help-contact__actions">
+                                <button type="submit" class="button">Nachricht senden <svg class="help-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M5 12h14m-6-6 6 6-6 6"/></svg></button>
+                                <a href="{% url 'login' %}" class="text-link">Zur Anmeldung</a>
+                            </div>
+                        </form>
+                        {% else %}
+                        <p class="help-contact__unavailable">Das Kontaktformular ist momentan nicht verfügbar. Wende dich bitte an den Vorstand.</p>
+                        {% endif %}
+                    </section>
+                </div>
 
-        <section class="help-section" id="probleme">
-            <p class="section-kicker">Rubrik 4</p>
-            <h2 class="help-section__title">Häufige Probleme</h2>
-            <div class="help-faq">
-                <details class="help-faq__item">
-                    <summary>«Anmeldung fehlgeschlagen», obwohl das Passwort stimmt</summary>
-                    <div class="help-faq__answer">
-                        <ul>
-                            <li>Prüfe, ob die Feststelltaste aktiv ist, und tippe das Passwort neu ein statt es einzufügen.</li>
-                            <li>Versuche es mit der E-Mail-Adresse statt mit dem Vulgo.</li>
-                            <li>Nach mehreren Fehlversuchen ist die Anmeldung vorübergehend gesperrt – dann erscheint dieselbe Meldung auch mit dem richtigen Passwort. Warte etwa 10 Minuten und versuche es erneut.</li>
-                            <li>Hast du dein Konto noch nie aktiviert? Dann beginne bei <a href="#erste-anmeldung" class="text-link">Erste Anmeldung</a>.</li>
-                        </ul>
-                    </div>
-                </details>
-                <details class="help-faq__item">
-                    <summary>Ich erhalte keine E-Mail</summary>
-                    <div class="help-faq__answer">
-                        <ul>
-                            <li>Schau im Spam- bzw. Junk-Ordner nach und warte ein paar Minuten.</li>
-                            <li>Es wird nur eine E-Mail versendet, wenn die eingegebene Adresse genau jener entspricht, die für dein Konto hinterlegt ist. Hast du mehrere Adressen, probiere die andere.</li>
-                            <li>Fordere den Link nicht mehrmals kurz hintereinander an: Nach einigen Anfragen werden für rund 30 Minuten keine weiteren E-Mails versendet.</li>
-                            <li>Kommt weiterhin nichts an, wende dich an die <a href="#administratoren" class="text-link">Administrator(en)</a>.</li>
-                        </ul>
-                    </div>
-                </details>
-                <details class="help-faq__item">
-                    <summary>Der Link ist ungültig oder abgelaufen</summary>
-                    <div class="help-faq__answer">
-                        <ul>
-                            <li>Links sind {{ link_valid_hours }} Stunden gültig und funktionieren nur einmal.</li>
-                            <li>Achte darauf, dass der Link vollständig geöffnet wird – manche E-Mail-Programme umbrechen lange Links.</li>
-                            <li>Fordere einfach einen neuen Link an: <a href="{% url 'account_activation' %}" class="text-link">Konto aktivieren</a> oder <a href="{% url 'password_reset' %}" class="text-link">Passwort zurücksetzen</a>.</li>
-                        </ul>
-                    </div>
-                </details>
-                <details class="help-faq__item">
-                    <summary>Mein neues Passwort wird nicht akzeptiert</summary>
-                    <div class="help-faq__answer">
-                        <p>Das Passwort braucht mindestens 8 Zeichen, darf nicht nur aus Zahlen bestehen, nicht zu gängig sein und deinem Namen oder deiner E-Mail-Adresse nicht zu stark ähneln. Beide Eingabefelder müssen exakt übereinstimmen.</p>
-                    </div>
-                </details>
-                <details class="help-faq__item">
-                    <summary>Ich werde immer wieder abgemeldet</summary>
-                    <div class="help-faq__answer">
-                        <p>Nach {{ session_hours }} Stunden ohne Aktivität endet die Sitzung automatisch. Passiert es häufiger, prüfe, ob dein Browser Cookies für diese Seite zulässt – im privaten Modus oder mit strengen Datenschutz-Einstellungen gehen Anmeldungen verloren.</p>
-                    </div>
-                </details>
-                <details class="help-faq__item">
-                    <summary>Ich habe noch kein Konto oder eine neue E-Mail-Adresse</summary>
-                    <div class="help-faq__answer">
-                        <p>Konten und Änderungen der hinterlegten E-Mail-Adresse werden durch die Administrator(en) verwaltet. Wende dich an die <a href="#administratoren" class="text-link">Administrator(en)</a>, um dein Konto vorbereiten oder die Adresse ändern zu lassen.</p>
-                    </div>
-                </details>
+                <footer class="help-foot">
+                    <p>AV Froburger · Interner Bereich</p>
+                    <p class="help-foot__links">
+                        <a href="#top">Nach oben</a>
+                        <a href="{% url 'login' %}">Zur Anmeldung</a>
+                    </p>
+                </footer>
             </div>
-        </section>
-
-        <section class="help-section" id="administratoren" aria-labelledby="administratoren-title">
-            <h2 class="help-section__title" id="administratoren-title">Administrator(en)</h2>
-            <p class="help-section__lead">Deine Ansprechpersonen für den internen Bereich:</p>
-            <ul class="help-list">
-                {% for administrator in administrators %}
-                <li>{{ administrator.first_name }} {{ administrator.last_name }}{% if administrator.vulgo %} <span>v/o {{ administrator.vulgo }}</span>{% endif %}</li>
-                {% empty %}
-                <li>Zurzeit sind keine Administrator(en) als Ansprechpersonen hinterlegt. Wende dich bitte an den Vorstand.</li>
-                {% endfor %}
-            </ul>
-        </section>
-
-        <section class="help-section help-contact" id="kontakt" aria-labelledby="kontakt-title">
-            <h2 class="help-section__title" id="kontakt-title">Kontakt aufnehmen</h2>
-            <p class="help-section__lead">Wähle eine Ansprechperson und schreibe uns dein Anliegen.</p>
-            {% for message in messages %}
-            <p class="help-contact__success" role="status">{{ message }}</p>
-            {% endfor %}
-            {% if contact_form.recipients %}
-            <form method="post" action="{% url 'login_help' %}#kontakt" class="form-stack help-contact__form">
-                {% csrf_token %}
-                {% if contact_form.errors %}
-                <div role="alert" class="help-contact__errors">
-                    {{ contact_form.non_field_errors }}
-                    {% for hidden in contact_form.hidden_fields %}{{ hidden.errors }}{% endfor %}
-                </div>
-                {% endif %}
-                {% for hidden in contact_form.hidden_fields %}{{ hidden }}{% endfor %}
-                {% for field in contact_form.visible_fields %}
-                <div class="field{% if field.errors %} field--error{% endif %}">
-                    {{ field.label_tag }}
-                    {{ field }}
-                    {{ field.errors }}
-                    {% if field.help_text %}<p class="help-contact__hint">{{ field.help_text }}</p>{% endif %}
-                </div>
-                {% endfor %}
-                <p class="help-contact__hint">Bitte sende keine Passwörter oder Zugangscodes. Deine Angaben werden an die ausgewählte Person übermittelt.</p>
-                <div class="help-contact__actions">
-                    <button type="submit" class="button">Nachricht senden</button>
-                    <a href="{% url 'login' %}" class="text-link">Zur Anmeldung</a>
-                </div>
-            </form>
-            {% else %}
-            <p>Das Kontaktformular ist momentan nicht verfügbar. Wende dich bitte an den Vorstand.</p>
-            {% endif %}
-        </section>
+        </div>
     </main>
+
+    <script src="{% static 'js/help.js' %}" defer></script>
 </body>
 </html>
