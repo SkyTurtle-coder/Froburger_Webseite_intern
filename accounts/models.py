@@ -12,6 +12,14 @@ from documents.models import Document
 from .roles import ROLE_CHOICES, ROLE_LABELS
 
 
+class HelpContactLimit(models.Model):
+    """Shared-worker limits and one-use tokens; no addresses or messages."""
+
+    key = models.CharField(max_length=64, primary_key=True)
+    attempts = models.PositiveIntegerField(default=0)
+    expires_at = models.DateTimeField(db_index=True)
+
+
 class Role(models.Model):
     code = models.CharField(max_length=32, choices=ROLE_CHOICES, unique=True)
 

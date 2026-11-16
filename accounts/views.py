@@ -13,6 +13,8 @@ from django.db.models import Q
 from django.http import FileResponse, Http404
 from django.shortcuts import get_object_or_404, redirect
 from django.urls import reverse_lazy
+from django.utils.decorators import method_decorator
+from django.views.decorators.cache import never_cache
 from django.views.decorators.http import require_POST
 from django.views.generic import CreateView, DetailView, FormView, ListView, TemplateView, UpdateView
 from django.views.generic.detail import SingleObjectMixin
@@ -31,6 +33,7 @@ from .forms import (
     UserWithProfileCreationForm,
 )
 from .models import MemorialEntry, Profile, Role
+from .help_contact import HelpContactForm, LIMIT_ERROR, consume_limits, submit_contact, visitor_key
 from .services import import_members_from_csv, memorial_queryset
 
 
@@ -77,15 +80,36 @@ class PortalLoginView(LoginView):
     redirect_authenticated_user = True
 
 
+@method_decorator(never_cache, name="dispatch")
 class LoginHelpView(TemplateView):
     """Public help page linked from the login screen (no login required)."""
 
     template_name = "registration/help.html"
 
+    def post(self, request, *args, **kwargs):
+        if not consume_limits([
+            ("attempt-ip:" + visitor_key(request), 10, 900),
+            ("attempt-global", 500, 3600),
+        ]):
+            form = HelpContactForm(request.POST)
+            form.is_valid()
+            form.add_error(None, LIMIT_ERROR)
+            return self.render_to_response(self.get_context_data(contact_form=form), status=429)
+        form = HelpContactForm(request.POST)
+        if form.is_valid():
+            error = submit_contact(request, form)
+            if error is None:
+                messages.success(request, "Deine Nachricht wurde gesendet.")
+                return redirect(str(reverse_lazy("login_help")) + "#kontakt")
+            form.add_error(None, error)
+        return self.render_to_response(self.get_context_data(contact_form=form), status=400)
+
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
         context["link_valid_hours"] = max(1, settings.PASSWORD_RESET_TIMEOUT // 3600)
         context["session_hours"] = max(1, settings.SESSION_COOKIE_AGE // 3600)
+        if "contact_form" not in context:
+            context["contact_form"] = HelpContactForm()
         # This page is public: expose only the requested contact names, never
         # email addresses, user IDs or links to private profiles.
         context["administrators"] = (

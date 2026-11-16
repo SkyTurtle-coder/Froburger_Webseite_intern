@@ -180,13 +180,40 @@
             </ul>
         </section>
 
-        <footer class="help-footer">
-            <div>
-                <h2 class="help-footer__title">Nichts davon hat geholfen?</h2>
-                <p class="help-footer__text">Wende dich an die <a href="#administratoren" class="text-link">Administrator(en)</a> des internen Bereichs und beschreibe kurz, was du versucht hast und welche Meldung erscheint.</p>
-            </div>
-            <a href="{% url 'login' %}" class="button">Zur Anmeldung</a>
-        </footer>
+        <section class="help-section help-contact" id="kontakt" aria-labelledby="kontakt-title">
+            <h2 class="help-section__title" id="kontakt-title">Kontakt aufnehmen</h2>
+            <p class="help-section__lead">Wähle eine Ansprechperson und schreibe uns dein Anliegen.</p>
+            {% for message in messages %}
+            <p class="help-contact__success" role="status">{{ message }}</p>
+            {% endfor %}
+            {% if contact_form.recipients %}
+            <form method="post" action="{% url 'login_help' %}#kontakt" class="form-stack help-contact__form">
+                {% csrf_token %}
+                {% if contact_form.errors %}
+                <div role="alert" class="help-contact__errors">
+                    {{ contact_form.non_field_errors }}
+                    {% for hidden in contact_form.hidden_fields %}{{ hidden.errors }}{% endfor %}
+                </div>
+                {% endif %}
+                {% for hidden in contact_form.hidden_fields %}{{ hidden }}{% endfor %}
+                {% for field in contact_form.visible_fields %}
+                <div class="field{% if field.errors %} field--error{% endif %}">
+                    {{ field.label_tag }}
+                    {{ field }}
+                    {{ field.errors }}
+                    {% if field.help_text %}<p class="help-contact__hint">{{ field.help_text }}</p>{% endif %}
+                </div>
+                {% endfor %}
+                <p class="help-contact__hint">Bitte sende keine Passwörter oder Zugangscodes. Deine Angaben werden an die ausgewählte Person übermittelt.</p>
+                <div class="help-contact__actions">
+                    <button type="submit" class="button">Nachricht senden</button>
+                    <a href="{% url 'login' %}" class="text-link">Zur Anmeldung</a>
+                </div>
+            </form>
+            {% else %}
+            <p>Das Kontaktformular ist momentan nicht verfügbar. Wende dich bitte an den Vorstand.</p>
+            {% endif %}
+        </section>
     </main>
 </body>
 </html>

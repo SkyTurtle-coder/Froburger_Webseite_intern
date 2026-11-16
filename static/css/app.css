@@ -3136,6 +3136,17 @@ html:has(.help-body) {
     }
 }
 
+/* Public help contact form. */
+.help-contact__form { max-width: 42rem; }
+.help-contact__form input,
+.help-contact__form select,
+.help-contact__form textarea { width: 100%; min-width: 0; box-sizing: border-box; }
+.help-contact__form textarea { resize: vertical; }
+.help-contact__hint { color: var(--muted); font-size: 0.9rem; margin: 0; }
+.help-contact__actions { display: flex; flex-wrap: wrap; align-items: center; gap: 1rem; }
+.help-contact__success { padding: 1rem; background: #eaf4e9; color: #194823; border-radius: 0.75rem; }
+.help-contact__errors { color: #9b2525; }
+
 /* Compact profile portraits beside names in the member directory. */
 .member-identity {
     display: flex;
