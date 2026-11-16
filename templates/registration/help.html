@@ -49,7 +49,7 @@
         <section class="help-section" id="erste-anmeldung">
             <p class="section-kicker">Rubrik 1</p>
             <h2 class="help-section__title">Erste Anmeldung</h2>
-            <p class="help-section__lead">Dein Konto wird vom Administrator vorbereitet. Das Passwort legst du beim ersten Mal selbst fest.</p>
+            <p class="help-section__lead">Dein Konto wird durch die Administrator(en) vorbereitet. Das Passwort legst du beim ersten Mal selbst fest.</p>
             <ol class="help-steps">
                 <li>
                     <strong>Aktivierung starten</strong>
@@ -133,7 +133,7 @@
                             <li>Schau im Spam- bzw. Junk-Ordner nach und warte ein paar Minuten.</li>
                             <li>Es wird nur eine E-Mail versendet, wenn die eingegebene Adresse genau jener entspricht, die für dein Konto hinterlegt ist. Hast du mehrere Adressen, probiere die andere.</li>
                             <li>Fordere den Link nicht mehrmals kurz hintereinander an: Nach einigen Anfragen werden für rund 30 Minuten keine weiteren E-Mails versendet.</li>
-                            <li>Kommt weiterhin nichts an, melde dich beim Administrator.</li>
+                            <li>Kommt weiterhin nichts an, wende dich an die <a href="#administratoren" class="text-link">Administrator(en)</a>.</li>
                         </ul>
                     </div>
                 </details>
@@ -162,16 +162,28 @@
                 <details class="help-faq__item">
                     <summary>Ich habe noch kein Konto oder eine neue E-Mail-Adresse</summary>
                     <div class="help-faq__answer">
-                        <p>Konten werden vom Administrator angelegt, und auch die hinterlegte E-Mail-Adresse kann nur er anpassen. Melde dich bei ihm, damit er dein Konto vorbereitet oder die Adresse ändert.</p>
+                        <p>Konten und Änderungen der hinterlegten E-Mail-Adresse werden durch die Administrator(en) verwaltet. Wende dich an die <a href="#administratoren" class="text-link">Administrator(en)</a>, um dein Konto vorbereiten oder die Adresse ändern zu lassen.</p>
                     </div>
                 </details>
             </div>
         </section>
 
+        <section class="help-section" id="administratoren" aria-labelledby="administratoren-title">
+            <h2 class="help-section__title" id="administratoren-title">Administrator(en)</h2>
+            <p class="help-section__lead">Deine Ansprechpersonen für den internen Bereich:</p>
+            <ul class="help-list">
+                {% for administrator in administrators %}
+                <li>{{ administrator.first_name }} {{ administrator.last_name }}{% if administrator.vulgo %} <span>v/o {{ administrator.vulgo }}</span>{% endif %}</li>
+                {% empty %}
+                <li>Zurzeit sind keine Administrator(en) als Ansprechpersonen hinterlegt. Wende dich bitte an den Vorstand.</li>
+                {% endfor %}
+            </ul>
+        </section>
+
         <footer class="help-footer">
             <div>
                 <h2 class="help-footer__title">Nichts davon hat geholfen?</h2>
-                <p class="help-footer__text">Wende dich an den Administrator des internen Bereichs und beschreibe kurz, was du versucht hast und welche Meldung erscheint.</p>
+                <p class="help-footer__text">Wende dich an die <a href="#administratoren" class="text-link">Administrator(en)</a> des internen Bereichs und beschreibe kurz, was du versucht hast und welche Meldung erscheint.</p>
             </div>
             <a href="{% url 'login' %}" class="button">Zur Anmeldung</a>
         </footer>

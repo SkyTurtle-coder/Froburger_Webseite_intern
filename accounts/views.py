@@ -86,6 +86,13 @@ class LoginHelpView(TemplateView):
         context = super().get_context_data(**kwargs)
         context["link_valid_hours"] = max(1, settings.PASSWORD_RESET_TIMEOUT // 3600)
         context["session_hours"] = max(1, settings.SESSION_COOKIE_AGE // 3600)
+        # This page is public: expose only the requested contact names, never
+        # email addresses, user IDs or links to private profiles.
+        context["administrators"] = (
+            Profile.objects.filter(roles__code="ADMIN", user__is_active=True, death_date__isnull=True)
+            .order_by("last_name", "first_name", "vulgo")
+            .values("first_name", "last_name", "vulgo").distinct()
+        )
         return context
 
 

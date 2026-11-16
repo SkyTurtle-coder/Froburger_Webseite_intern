@@ -53,6 +53,43 @@ class NavigationAndUiTests(TestCase):
     def setUp(self):
         cache.clear()
 
+    def test_public_help_lists_multiple_admins_without_email_or_private_links(self):
+        self.admin.email = "private-admin@example.com"
+        self.admin.save()
+        self.admin.profile.vulgo = "Atlas"
+        self.admin.profile.save()
+        self.profile_a.profile.roles.add(self.admin_role)
+        response = self.client.get(reverse("login_help"))
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, "Administrator(en)")
+        self.assertContains(response, "Ada Admin")
+        self.assertContains(response, "v/o Atlas")
+        self.assertContains(response, "Anna Aebi")
+        self.assertContains(response, "v/o Zeta")
+        self.assertNotContains(response, self.admin.email)
+        self.assertNotContains(response, "mailto:")
+        self.assertNotContains(response, "Wera Web")
+        self.assertNotContains(response, reverse("profile-detail", args=[self.admin.profile.pk]))
+        self.assertEqual(set(response.context["administrators"][0]), {"first_name", "last_name", "vulgo"})
+
+    def test_help_admin_list_tracks_role_removal_and_account_deactivation(self):
+        self.admin.is_active = False
+        self.admin.save()
+        response = self.client.get(reverse("login_help"))
+        self.assertNotContains(response, "Ada Admin")
+        self.assertContains(response, "Zurzeit sind keine Administrator(en)")
+        self.admin.is_active = True
+        self.admin.save()
+        self.admin.profile.roles.remove(self.admin_role)
+        self.assertNotContains(self.client.get(reverse("login_help")), "Ada Admin")
+
+    def test_help_admin_names_are_escaped(self):
+        self.admin.profile.vulgo = "<script>alert(1)</script>"
+        self.admin.profile.save()
+        response = self.client.get(reverse("login_help"))
+        self.assertContains(response, "&lt;script&gt;alert(1)&lt;/script&gt;")
+        self.assertNotContains(response, "<script>alert(1)</script>")
+
     @patch("core.public_site.urlopen")
     def test_login_page_links_to_public_help_page(self, mock_urlopen):
         mock_response = mock_urlopen.return_value.__enter__.return_value
