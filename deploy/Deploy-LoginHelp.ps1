@@ -6,7 +6,7 @@ function Invoke-Checked {
     if ($LASTEXITCODE -ne 0) { throw "$Exe fehlgeschlagen (Exit $LASTEXITCODE)." }
 }
 $repo = Split-Path -Parent $PSScriptRoot
-$commit = 'e55eb885d6dffed311b985e7942a40304c737b2d'
+$commit = 'db04eb97974b7acc1390cf006cc3a79638136450'
 $files = @('accounts/views.py', 'config/urls.py', 'static/css/app.css', 'templates/registration/login.html', 'templates/registration/help.html', 'templates/partials/icon_lifebuoy.html')
 $release = 'avf-login-help-' + (Get-Date -Format 'yyyyMMdd-HHmmss')
 $package = Join-Path $env:TEMP $release
