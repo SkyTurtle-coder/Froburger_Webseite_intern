@@ -86,7 +86,7 @@ healthcheck
 sudo systemctl is-active --quiet avf-intern
 curl --fail --silent --show-error --max-time 15 --header 'Host: intern.avfroburger.ch' --header 'X-Forwarded-Proto: https' http://127.0.0.1:8010/accounts/hilfe/ > "$stage/help.html"
 grep -q 'help-hero' "$stage/help.html"
-grep -q 'js/help.js' "$stage/help.html"
+grep -Eq 'js/help(\.[a-f0-9]+)?\.js' "$stage/help.html"
 sudo test -s /srv/avf-intern/static/js/help.js
 trap - ERR
 printf 'Admin-Profilbilder installiert. Backup: %s\n' "$backup"

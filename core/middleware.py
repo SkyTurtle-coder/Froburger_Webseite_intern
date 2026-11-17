@@ -32,3 +32,16 @@ class ContentSecurityPolicyReportOnlyMiddleware:
         response = self.get_response(request)
         response["Content-Security-Policy-Report-Only"] = self.POLICY
         return response
+
+
+class HtmlRevalidationMiddleware:
+    """HTML must be revalidated; immutable versioned assets remain cacheable."""
+    def __init__(self, get_response):
+        self.get_response = get_response
+
+    def __call__(self, request):
+        from django.utils.cache import patch_cache_control
+        response = self.get_response(request)
+        if response.get("Content-Type", "").split(";")[0] == "text/html":
+            patch_cache_control(response, no_cache=True, max_age=0, must_revalidate=True)
+        return response
