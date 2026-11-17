@@ -24,7 +24,7 @@ django() {
         /srv/avf-intern/venv/bin/python manage.py "$@"
 }
 apply_patch() {
-    sudo git -c safe.directory="$app" -C "$app" apply "$@" "$patch_file"
+    sudo git -c safe.directory="$app" -C "$app" apply --exclude=static/forum/forum.css "$@" "$patch_file"
 }
 healthcheck() {
     local result
@@ -37,20 +37,51 @@ healthcheck() {
     return 1
 }
 
+# The forum change is append-only. Preserve every existing server rule instead
+# of requiring the old end-of-file context to match a particular revision.
+sudo cat "$app/static/forum/forum.css" > "$stage/forum-before.css"
+python3 - "$patch_file" "$stage/forum-before.css" "$stage/forum-after.css" <<'PY'
+from pathlib import Path
+import sys
+patch, before, after = map(Path, sys.argv[1:])
+section = patch.read_text().split("diff --git a/static/forum/forum.css b/static/forum/forum.css\n")
+if len(section) != 2:
+    raise SystemExit("Forum-Patch fehlt oder ist mehrdeutig.")
+lines = section[1].split("diff --git ", 1)[0].splitlines()
+if any(line.startswith("-") and not line.startswith("--- ") for line in lines):
+    raise SystemExit("Forum-Patch ist nicht rein ergaenzend. Abbruch.")
+addition = "\n".join(line[1:] for line in lines if line.startswith("+") and not line.startswith("+++ ")) + "\n"
+marker = "/* Portal design language */"
+if addition.count(marker) != 1 or not addition.startswith("\n" + marker):
+    raise SystemExit("Unerwarteter Forum-Designblock. Abbruch.")
+original = before.read_bytes()
+normalized = original.decode("utf-8").replace("\r\n", "\n")
+if marker in normalized:
+    if normalized.count(marker) != 1 or not normalized.endswith(addition):
+        raise SystemExit("Abweichender Portal-Designblock im Forum. Nichts ueberschrieben.")
+    after.write_bytes(original)
+else:
+    separator = b"" if original.endswith(b"\n") else b"\n"
+    after.write_bytes(original + separator + addition.encode("utf-8"))
+PY
+patch_needed=1
 if apply_patch --reverse --check 2>/dev/null; then
-    printf 'Diese Aenderung ist bereits installiert.\n'
-    exit 0
-fi
-# Refuse conflicting server changes; do not overwrite entire shared files.
-if ! apply_patch --check; then
-    printf 'Patch passt nicht zum Serverstand. Zuerst Hilfe-Redesign, Admin-Profilbilder und Asset-Versionierung deployen.\n' >&2
+    patch_needed=0
+elif ! apply_patch --check; then
+    printf 'app.css oder navigation.css weicht vom erwarteten Stand ab. Keine Dateien geaendert; Serverstand vergleichen.\n' >&2
     exit 1
 fi
+if [[ "$patch_needed" = 0 ]] && cmp -s "$stage/forum-before.css" "$stage/forum-after.css"; then
+    printf 'Dieses Design ist bereits installiert.\n'
+    exit 0
+fi
+
 django check
 # Hashed asset names make browsers load the new CSS immediately.
 django shell -c 'from django.conf import settings; assert "Manifest" in settings.STORAGES["staticfiles"]["BACKEND"], "Zuerst Asset-Versionierung deployen"'
 sudo test ! -e "$backup"
 sudo install -d -m 700 "$backup"
+sudo cmp "$app/static/forum/forum.css" "$stage/forum-before.css"
 sudo tar -czf "$backup/code-before.tar.gz" -C "$app" "${files[@]}"
 sudo test -s "$backup/code-before.tar.gz"
 
@@ -71,7 +102,9 @@ rollback() {
 }
 trap rollback ERR
 sudo systemctl stop avf-intern
-apply_patch
+sudo cmp "$app/static/forum/forum.css" "$stage/forum-before.css"
+if [[ "$patch_needed" = 1 ]]; then apply_patch; fi
+sudo install -m 644 -o avfapp -g avfapp "$stage/forum-after.css" "$app/static/forum/forum.css"
 for file in "${files[@]}"; do
     sudo chown avfapp:avfapp "$app/$file"
     sudo chmod 644 "$app/$file"
