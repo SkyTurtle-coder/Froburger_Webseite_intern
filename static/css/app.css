@@ -2876,16 +2876,21 @@ body.help-body {
     display: grid;
     place-items: center;
     flex: none;
-    width: 2.75rem;
-    height: 2.75rem;
-    border-radius: 50%;
+    width: clamp(5rem, 10vw, 7rem);
+    height: clamp(5rem, 10vw, 7rem);
+    border-radius: 16px;
     background: var(--help-peach);
     color: var(--green-dark);
     font-family: var(--display);
-    font-size: 1.2rem;
+    font-size: 1.8rem;
     font-weight: 700;
     line-height: 1;
     text-transform: uppercase;
+}
+
+.help-person__avatar--photo {
+    object-fit: cover;
+    object-position: center;
 }
 
 .help-person__body {

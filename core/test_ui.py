@@ -70,7 +70,41 @@ class NavigationAndUiTests(TestCase):
         self.assertNotContains(response, "mailto:")
         self.assertNotContains(response, "Wera Web")
         self.assertNotContains(response, reverse("profile-detail", args=[self.admin.profile.pk]))
-        self.assertEqual(set(response.context["administrators"][0]), {"first_name", "last_name", "vulgo"})
+        self.assertEqual(set(response.context["administrators"][0]), {"first_name", "last_name", "vulgo", "photo_url"})
+
+    def test_help_admin_portrait_is_public_without_storage_path(self):
+        from io import BytesIO
+        self.admin.profile.photo = "avatars/private-admin-email@example.com.png"
+        self.admin.profile.save()
+        url = reverse("help-admin-photo", args=[self.admin.profile.pk])
+        page = self.client.get(reverse("login_help"))
+        self.assertContains(page, url)
+        self.assertNotContains(page, "avatars/private-admin-email")
+        with patch("django.db.models.fields.files.FieldFile.open", return_value=BytesIO(b"portrait")):
+            response = self.client.get(url)
+            self.assertEqual(response.status_code, 200)
+            self.assertEqual(b"".join(response.streaming_content), b"portrait")
+            self.assertIn("no-store", response["Cache-Control"])
+            self.assertNotIn("private-admin-email", response["Content-Disposition"])
+        self.assertEqual(self.client.get(reverse("profile-photo", args=[self.admin.profile.pk])).status_code, 404)
+
+    def test_help_portrait_rejects_non_admin_inactive_and_missing_photos(self):
+        url = reverse("help-admin-photo", args=[self.admin.profile.pk])
+        self.assertEqual(self.client.get(url).status_code, 404)
+        self.admin.profile.photo = "avatars/admin.png"
+        self.admin.profile.save()
+        with patch("django.db.models.fields.files.FieldFile.open", side_effect=FileNotFoundError):
+            self.assertEqual(self.client.get(url).status_code, 404)
+        self.admin.is_active = False
+        self.admin.save()
+        self.assertEqual(self.client.get(url).status_code, 404)
+        self.admin.is_active = True
+        self.admin.save()
+        self.admin.profile.roles.remove(self.admin_role)
+        self.assertEqual(self.client.get(url).status_code, 404)
+        self.member.profile.photo = "avatars/member.png"
+        self.member.profile.save()
+        self.assertEqual(self.client.get(reverse("help-admin-photo", args=[self.member.profile.pk])).status_code, 404)
 
     def test_help_admin_list_tracks_role_removal_and_account_deactivation(self):
         self.admin.is_active = False

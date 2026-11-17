@@ -110,13 +110,18 @@ class LoginHelpView(TemplateView):
         context["session_hours"] = max(1, settings.SESSION_COOKIE_AGE // 3600)
         if "contact_form" not in context:
             context["contact_form"] = HelpContactForm()
-        # This page is public: expose only the requested contact names, never
-        # email addresses, user IDs or links to private profiles.
-        context["administrators"] = (
-            Profile.objects.filter(roles__code="ADMIN", user__is_active=True, death_date__isnull=True)
-            .order_by("last_name", "first_name", "vulgo")
-            .values("first_name", "last_name", "vulgo").distinct()
-        )
+        # Public contact data only; private photo storage paths stay server-side.
+        context["administrators"] = [
+            {
+                "first_name": profile.first_name,
+                "last_name": profile.last_name,
+                "vulgo": profile.vulgo,
+                "photo_url": reverse_lazy("help-admin-photo", args=[profile.pk]) if profile.photo else "",
+            }
+            for profile in Profile.objects.filter(
+                roles__code="ADMIN", user__is_active=True, death_date__isnull=True,
+            ).order_by("last_name", "first_name", "vulgo").distinct()
+        ]
         return context
 
 
@@ -485,3 +490,23 @@ def profile_photo_view(request, pk):
         raise Http404
     file_name = Path(profile.photo.name).name
     return FileResponse(default_storage.open(profile.photo.name, "rb"), filename=file_name)
+
+
+@never_cache
+def help_admin_photo_view(request, pk):
+    """Public portraits of current help contacts, never other member photos."""
+    profile = get_object_or_404(
+        Profile.objects.filter(roles__code="ADMIN", user__is_active=True,
+                               death_date__isnull=True).distinct(), pk=pk,
+    )
+    if not profile.photo:
+        raise Http404
+    try:
+        portrait = profile.photo.open("rb")
+    except FileNotFoundError:
+        raise Http404
+    # A fixed filename avoids exposing identifying storage filenames.
+    suffix = Path(profile.photo.name).suffix.lower()
+    response = FileResponse(portrait, filename="portrait" + suffix)
+    response["X-Content-Type-Options"] = "nosniff"
+    return response

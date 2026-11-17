@@ -13,10 +13,12 @@ from .views import (
     UserCreateView,
     memorial_entry_delete_view,
     profile_photo_view,
+    help_admin_photo_view,
 )
 
 
 urlpatterns = [
+    path("hilfe/ansprechpersonen/<int:pk>/foto/", help_admin_photo_view, name="help-admin-photo"),
     path("mitglieder/", MemberDirectoryView.as_view(), name="member-directory"),
     path("totentafel/", MemorialPageView.as_view(), name="memorial-page"),
     path("totentafel/neu/", MemorialEntryCreateView.as_view(), name="memorial-create"),

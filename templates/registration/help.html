@@ -275,7 +275,11 @@
                         <ul class="help-people__list">
                             {% for administrator in administrators %}
                             <li class="help-person">
+                                {% if administrator.photo_url %}
+                                <img class="help-person__avatar help-person__avatar--photo" src="{{ administrator.photo_url }}" alt="" width="112" height="112" loading="lazy">
+                                {% else %}
                                 <span class="help-person__avatar" aria-hidden="true">{{ administrator.first_name|slice:":1" }}{{ administrator.last_name|slice:":1" }}</span>
+                                {% endif %}
                                 <span class="help-person__body">
                                     <span class="help-person__name">{{ administrator.first_name }} {{ administrator.last_name }}</span>
                                     {% if administrator.vulgo %}<span class="help-person__vulgo">v/o {{ administrator.vulgo }}</span>{% endif %}
