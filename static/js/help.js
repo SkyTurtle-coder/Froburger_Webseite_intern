@@ -33,6 +33,9 @@
         var button = card.querySelector(".help-video__play");
         var error = card.querySelector(".help-video__error");
         if (!video || !button) { return; }
+        card.addEventListener("toggle", function () {
+            if (!card.open) { video.pause(); }
+        });
         video.controls = false;
         button.hidden = false;
         function showControls() {

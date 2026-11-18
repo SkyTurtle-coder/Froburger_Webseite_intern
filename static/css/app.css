@@ -2453,7 +2453,6 @@ body.help-body {
 .help-section__lead {
     grid-column: 1 / -1;
     margin: 0;
-    max-width: 38rem;
     color: var(--help-ink-soft);
     font-size: 1.0625rem;
 }
@@ -4782,7 +4781,6 @@ summary:focus-visible,
 /* Supplemental activation tutorial on the public help page. */
 .help-video {
     width: 100%;
-    max-width: 38rem;
     margin: 2rem 0 0;
     border: 1px solid rgba(36, 92, 43, .16);
     border-radius: var(--radius-lg);
@@ -4790,7 +4788,12 @@ summary:focus-visible,
     overflow: hidden;
     box-shadow: 0 8px 24px rgba(24, 63, 30, .06);
 }
-.help-video__heading { padding: 1.25rem 1.5rem; }
+.help-video__heading { position: relative; padding: 1.25rem 3.5rem 1.25rem 1.5rem; list-style: none; cursor: pointer; }
+.help-video__heading::-webkit-details-marker { display: none; }
+.help-video__heading::after { content: ""; position: absolute; right: 1.5rem; top: 1.75rem; width: .6rem; height: .6rem; border-right: 2px solid var(--green); border-bottom: 2px solid var(--green); transform: rotate(45deg); }
+.help-video[open] > .help-video__heading::after { transform: rotate(225deg); }
+.help-video__heading:hover { background: rgba(36,92,43,.035); }
+.help-video__heading:focus-visible { outline: 3px solid var(--green); outline-offset: -5px; border-radius: var(--radius-lg); }
 .help-video__label { color: var(--green); font-size: .8rem; font-weight: 700; letter-spacing: .06em; }
 .help-video__heading h3 { margin: .35rem 0; font-family: var(--display); font-size: 1.65rem; color: var(--green-dark); }
 .help-video__heading p { margin: 0; font-size: 1rem; color: var(--help-ink-soft); }
@@ -4808,11 +4811,12 @@ summary:focus-visible,
 .help-video__play:focus-visible { outline: 3px solid #f5bd92; outline-offset: -6px; }
 .help-video__play-icon { display: grid; place-items: center; width: 3.5rem; height: 3.5rem; border-radius: 50%; background: #f5bd92; color: #183f1e; box-shadow: 0 4px 18px rgba(0,0,0,.16); }
 .help-video__play-icon svg { width: 1.5rem; height: 1.5rem; fill: currentColor; }
-.help-video__note, .help-video__error { margin: 0; padding: 1rem 1.5rem; font-size: .9rem; line-height: 1.5; color: var(--help-ink-soft); }
+.help-video__error { margin: 0; padding: 1rem 1.5rem; font-size: .9rem; line-height: 1.5; color: var(--help-ink-soft); }
 .help-video__error { color: #9f2424; padding-top: 0; }
 .help-video__sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 @media (max-width: 480px) {
-    .help-video__heading, .help-video__note, .help-video__error { padding-left: 1rem; padding-right: 1rem; }
+    .help-video__heading { padding-left: 1rem; }
+    .help-video__error { padding-left: 1rem; padding-right: 1rem; }
     .help-video__play { padding-bottom: 6%; gap: .3rem; }
     .help-video__play-icon { width: 2.75rem; height: 2.75rem; }
 }

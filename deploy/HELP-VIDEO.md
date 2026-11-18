@@ -4,9 +4,11 @@ The help template embeds the MP4 at the end of the first section, after the
 password rules. It uses native controls, inline playback and `preload="none"`.
 The written instructions remain available independently of the video.
 
-The player sits in a white card (maximum 38rem) with a green SVG poster and a
+The player sits in a full-column white details/summary card, initially collapsed, with a green SVG poster and a
 keyboard-accessible play button. `static/js/help.js` enhances the initial start;
-native controls remain available during playback and without JavaScript. Include
+native controls remain available during playback and without JavaScript. Closing
+the card pauses playback. The title card opens with mouse, touch or keyboard,
+including without JavaScript. Include
 `static/images/help/activation-poster.svg`, `static/js/help.js` and the updated
 `static/css/app.css` when deploying; `collectstatic` fingerprints these assets.
 
