@@ -53,6 +53,17 @@ class NavigationAndUiTests(TestCase):
     def setUp(self):
         cache.clear()
 
+    def test_activation_video_is_at_end_of_first_help_section(self):
+        response = self.client.get(reverse("login_help"))
+        html = response.content.decode()
+        start = html.index('id="erste-anmeldung"')
+        end = html.index('id="anmelden"')
+        section = html[start:end]
+        self.assertIn('public/help-videos/konto-aktivieren.83aec8b5405e.mp4', section)
+        self.assertIn('controls playsinline preload="none"', section)
+        self.assertNotIn('autoplay', section)
+        self.assertGreater(section.index('<video'), section.index('help-rules'))
+
     def test_public_help_lists_multiple_admins_without_email_or_private_links(self):
         self.admin.email = "private-admin@example.com"
         self.admin.save()

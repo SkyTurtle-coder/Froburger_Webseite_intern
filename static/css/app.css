@@ -4778,3 +4778,15 @@ summary:focus-visible,
         hyphens: auto;
     }
 }
+
+/* Supplemental activation tutorial on the public help page. */
+.help-video { margin: 2rem 0 0; }
+.help-video figcaption { margin-bottom: .75rem; font-weight: 700; }
+.help-video video {
+    display: block;
+    width: 100%;
+    height: auto;
+    max-height: 75vh;
+    border-radius: var(--radius-md);
+    background: #102c16;
+}
