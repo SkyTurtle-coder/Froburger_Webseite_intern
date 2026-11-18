@@ -36,6 +36,15 @@ django() {
 apply_patch() {
     sudo git -c safe.directory="$app" -C "$app" apply "$@" "$patch_file"
 }
+prepare_poster_directory() {
+    # git apply runs as root under umask 077. Its newly created directories
+    # would otherwise be mode 0700 and unreadable by collectstatic (avfapp).
+    # Also repairs the empty directory left by the previous failed rollback.
+    sudo test ! -L "$app/static/images/help"
+    sudo install -d -m 755 -o avfapp -g avfapp "$app/static/images/help"
+    sudo -u avfapp test -r "$app/static/images/help"
+    sudo -u avfapp test -x "$app/static/images/help"
+}
 healthcheck() {
     local result
     for attempt in 1 2 3 4 5; do
@@ -75,7 +84,10 @@ rollback() {
     for file in "${existing_files[@]}"; do sudo chmod 644 "$app/$file"; done
     for file in "${created_files[@]}"; do sudo rm -f "$app/$file"; done
     if [[ "$video_existed" = 0 ]]; then sudo rm -f "$video_path"; fi
-    django collectstatic --noinput
+    prepare_poster_directory
+    if ! django collectstatic --noinput; then
+        printf 'ACHTUNG: collectstatic beim Rollback fehlgeschlagen. Backup: %s\n' "$backup" >&2
+    fi
     sudo systemctl start avf-intern
     if ! healthcheck; then
         printf 'Wiederherstellung bitte pruefen: sudo systemctl status avf-intern\n' >&2
@@ -83,6 +95,7 @@ rollback() {
     exit "$result"
 }
 trap rollback ERR
+prepare_poster_directory
 sudo install -d -m 755 -o avfapp -g avfapp "$video_dir"
 if [[ "$video_existed" = 0 ]]; then
     sudo install -m 644 -o avfapp -g avfapp "$stage/$video_name" "$video_path"
