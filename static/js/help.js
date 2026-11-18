@@ -24,3 +24,40 @@
         if (section) { observer.observe(section); }
     });
 })();
+
+
+/* Keep native playback controls; enhance only the initial play action. */
+(function () {
+    document.querySelectorAll(".help-video").forEach(function (card) {
+        var video = card.querySelector("video");
+        var button = card.querySelector(".help-video__play");
+        var error = card.querySelector(".help-video__error");
+        if (!video || !button) { return; }
+        video.controls = false;
+        button.hidden = false;
+        function showControls() {
+            button.hidden = true;
+            video.controls = true;
+        }
+        video.addEventListener("play", showControls);
+        function showError() {
+            showControls();
+            if (error) { error.hidden = false; }
+        }
+        video.addEventListener("error", showError);
+        video.querySelectorAll("source").forEach(function (source) {
+            source.addEventListener("error", showError);
+        });
+        button.addEventListener("click", function () {
+            showControls();
+            video.tabIndex = 0;
+            video.focus();
+            var attempt = video.play();
+            if (attempt && attempt.catch) {
+                attempt.catch(function () {
+                    if (error) { error.hidden = false; }
+                });
+            }
+        });
+    });
+})();
