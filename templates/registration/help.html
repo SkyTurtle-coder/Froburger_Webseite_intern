@@ -138,10 +138,10 @@
                             <p>Schau dir in Ruhe an, wie du dein Konto startklar machst.</p>
                         </summary>
                         <div class="help-video__screen">
-                        <video controls playsinline preload="none" poster="{% static 'images/help/activation-poster.svg' %}" aria-labelledby="activation-video-title">
-                            <source src="{% get_media_prefix %}public/help-videos/konto-aktivieren.5a707b24e20d.mp4" type="video/mp4">
+                        <video controls playsinline preload="none" data-hls-src="{% get_media_prefix %}public/help-videos/activation-5a707b24e20d-hls-v1/master.m3u8" poster="{% static 'images/help/activation-poster.svg' %}" aria-labelledby="activation-video-title">
+                            <source src="{% get_media_prefix %}public/help-videos/activation-5a707b24e20d-hls-v1/fallback.mp4" type="video/mp4">
                             Dein Browser kann das Video nicht abspielen.
-                            <a href="{% get_media_prefix %}public/help-videos/konto-aktivieren.5a707b24e20d.mp4">Video herunterladen</a>
+                            <a href="{% get_media_prefix %}public/help-videos/activation-5a707b24e20d-hls-v1/fallback.mp4">Video herunterladen</a>
                         </video>
                         <button class="help-video__play" type="button" hidden>
                             <span class="help-video__play-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="m9 5 11 7-11 7z"/></svg></span>
@@ -364,6 +364,7 @@
         </div>
     </main>
 
+    <script src="{% static 'vendor/hls/hls-1.7.4.light.min.js' %}" defer></script>
     <script src="{% static 'js/help.js' %}" defer></script>
 </body>
 </html>
