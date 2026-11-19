@@ -59,7 +59,7 @@ class NavigationAndUiTests(TestCase):
         start = html.index('id="erste-anmeldung"')
         end = html.index('id="anmelden"')
         section = html[start:end]
-        self.assertIn('public/help-videos/konto-aktivieren.83aec8b5405e.mp4', section)
+        self.assertIn('public/help-videos/konto-aktivieren.5a707b24e20d.mp4', section)
         self.assertIn('controls playsinline preload="none"', section)
         self.assertNotIn('autoplay', section)
         self.assertGreater(section.index('<video'), section.index('help-rules'))

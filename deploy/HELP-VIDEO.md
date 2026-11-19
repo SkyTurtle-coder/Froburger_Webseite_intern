@@ -12,8 +12,8 @@ including without JavaScript. Include
 `static/images/help/activation-poster.svg`, `static/js/help.js` and the updated
 `static/css/app.css` when deploying; `collectstatic` fingerprints these assets.
 
-Local original: `media/help-videos/Konto_aktivieren.mp4` (199,518,022 bytes).
-Prepared public copy: `media/public/help-videos/konto-aktivieren.83aec8b5405e.mp4`.
+Local original: `media/help-videos/Konto_aktivieren.mp4` (311,330,773 bytes).
+Prepared public copy: `media/public/help-videos/konto-aktivieren.5a707b24e20d.mp4`.
 The filename contains a SHA-256 prefix; future replacements need a new filename
 and template URL so browsers cannot reuse a stale video.
 
