@@ -33,6 +33,7 @@ class EventForm(forms.ModelForm):
             "end",
             "signup_deadline_at",
             "location",
+            "dress_code",
             "status",
             "is_internal",
             "is_public",

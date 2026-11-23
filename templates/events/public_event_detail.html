@@ -37,6 +37,12 @@
                             <span class="public-summary-card__label">Ort</span>
                             <strong>{{ event.location }}</strong>
                         </div>
+                        {% if event.dress_code %}
+                        <div class="public-summary-card">
+                            <span class="public-summary-card__label">Tenue</span>
+                            <strong>{{ event.get_dress_code_display }}</strong>
+                        </div>
+                        {% endif %}
                     </aside>
                 </div>
             </div>

@@ -52,6 +52,8 @@ def _event_to_payload(event):
         "short_description": event.short_description,
         "status": event.status,
         "status_label": event.status_label,
+        "dress_code": event.dress_code,
+        "dress_code_label": event.get_dress_code_display() if event.dress_code else "",
         "is_internal": event.is_internal or event.status == "INTERN",
         "start_at": start_at.isoformat(),
         "start_timing": event.start_timing,

@@ -77,7 +77,7 @@
                     <td>{{ event.slug }}</td>
                     <td>{{ event.start|date:"d.m.Y H:i" }}{% if event.start_timing %} {{ event.get_start_timing_display }}{% endif %}</td>
                     <td>{{ event.end|date:"d.m.Y H:i" }}</td>
-                    <td>{{ event.location|default:"-" }}</td>
+                    <td>{{ event.location|default:"-" }}{% if event.dress_code %}<br><span>Tenue: {{ event.get_dress_code_display }}</span>{% endif %}</td>
                     <td>{{ event.status_label }}</td>
                     <td>
                         {% if event.is_public %}

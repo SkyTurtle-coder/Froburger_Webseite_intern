@@ -12,6 +12,12 @@ from django.utils import timezone
 
 
 class Event(models.Model):
+    class DressCode(models.TextChoices):
+        UNSPECIFIED = "", "Keine Angabe"
+        HOCHOFF = "hochoff", "hochoff."
+        LEGERE_COLOURS = "legere_colours", "Légère mit Farben"
+        LEGERE_NO_COLOURS = "legere_no_colours", "Légère ohne Farben"
+
     class StartTiming(models.TextChoices):
         UNSPECIFIED = "", "Ohne Zusatz"
         ST = "st", "s.t."
@@ -33,6 +39,7 @@ class Event(models.Model):
     start_timing = models.CharField("Zeitangabe", max_length=2, choices=StartTiming.choices, blank=True, default="")
     end = models.DateTimeField()
     location = models.CharField(max_length=200, blank=True)
+    dress_code = models.CharField("Tenue", max_length=24, choices=DressCode.choices, blank=True, default="")
     status = models.CharField(max_length=16, choices=STATUS_CHOICES)
     is_internal = models.BooleanField("Intern", default=False)
     is_public = models.BooleanField(default=False)
