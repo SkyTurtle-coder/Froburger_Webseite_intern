@@ -63,7 +63,12 @@ class PublicNamePrivacyTests(TestCase):
     def test_member_can_toggle_own_checkbox(self):
         self.client.force_login(self.user)
         url = reverse("profile-edit", args=[self.profile.pk])
-        self.assertContains(self.client.get(url), "Klarnamen auf Webseite verbergen")
+        page = self.client.get(url)
+        self.assertContains(page, "Klarnamen auf Webseite verbergen")
+        self.assertContains(page, "Vorname")
+        self.assertContains(page, "Nachname")
+        self.assertNotContains(page, "First name")
+        self.assertNotContains(page, "Last name")
         data = {"first_name": self.profile.first_name, "last_name": self.profile.last_name,
                 "email": self.user.email, "vulgo": self.profile.vulgo}
         for extra, expected in (({"hide_real_name_on_website": "on"}, True), ({}, False)):

@@ -90,6 +90,8 @@ class ProfileBaseForm(forms.ModelForm):
             "birth_date",
         )
         labels = {
+            "first_name": "Vorname",
+            "last_name": "Nachname",
             "vulgo": "v/o",
             "academic_title": "Abschluss / Titel",
             "degree_program": "Studiengang",
