@@ -61,3 +61,22 @@ Anmeldung, Bearbeitung und internem Reset erforderlich. `test.avfroburger.ch` te
 laut Deployment-Runbook die Produktionsdatenbank und darf dafür nicht verwendet
 werden. Die lokale WordPress-Domain war bei der Umsetzung
 nicht erreichbar; es wurden keine Live-Anmeldungen geändert.
+
+## Teilprogrammfristen (Migration 0016)
+
+Im Anlasseditor erhält jede Zusatzspalte einen optionalen «Anmeldeschluss dieses
+Teilprogramms» in Schweizer Zeit. Ohne Eingabe gilt die Gesamtfrist; eine spätere
+Teilfrist verlängert die Gesamtfrist nicht. Bestehende Datensätze bleiben unverändert.
+
+Die Detail-API liefert je Spalte `signup_deadline` (effektive ISO-8601-Frist) und
+`signup_closed`. Bei öffentlichen Neuanmeldungen dürfen geschlossene Felder nur
+leer/Nein bleiben, auch wenn sie früher Pflichtfelder waren. Beim Bearbeiten werden
+nicht mitgesendete geschlossene Werte erhalten. Änderungen werden nach erfolgreicher
+PIN-Prüfung mit HTTP 409 / `field_closed` abgelehnt, ohne Fehlversuchszähler zu erhöhen.
+Auch die allgemeine Anwesenheit darf eine bereits geschlossene Zusage nicht umgehen.
+Berechtigte Organisatoren können im internen Bereich weiterhin korrigieren.
+
+Zusätzliche Tests: `python manage.py test events.tests_signup_deadlines --noinput`.
+Für den Live-Einsatz müssen Backend samt Migration 0016 und das zugehörige
+WordPress-Update gemeinsam ausgerollt werden, zuerst Django. Die bisherigen
+gezielten Tenue-/Mitglieder-Deployskripte enthalten dieses Update nicht.

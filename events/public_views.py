@@ -7,6 +7,7 @@ from datetime import timedelta
 from django.conf import settings
 from django.contrib.auth.hashers import check_password
 from django.core.cache import cache
+from django.core.exceptions import ValidationError
 from django.db import IntegrityError, transaction
 from django.http import Http404, HttpResponse, JsonResponse
 from django.utils import timezone
@@ -20,6 +21,7 @@ from accounts.models import CalendarSubscription
 from . import signing
 from .calendar_service import CalendarFeedService, CalendarResponseBuilder
 from .models import Event, EventSignup, EventSignupColumn
+from .signup_deadlines import closed_column_value
 from .member_signup import (DENIED_MESSAGE, attempt_allowed, attempt_status, is_internal, record_failure,
                             resolve_member)
 
@@ -79,6 +81,8 @@ def _column_to_payload(column):
         "sort_order": column.sort_order,
         "options": column.options,
         "placeholder": column.placeholder,
+        "signup_deadline": timezone.localtime(column.signup_deadline).isoformat(),
+        "signup_closed": column.is_signup_closed,
     }
 
 
@@ -299,7 +303,7 @@ def _parse_boolean(value):
     return None
 
 
-def _normalize_signup_payload(event, payload):
+def _normalize_signup_payload(event, payload, existing=None):
     if not isinstance(payload, dict):
         return None, ("invalid_payload", "Die Anmeldung konnte nicht verarbeitet werden.", 400)
 
@@ -340,6 +344,15 @@ def _normalize_signup_payload(event, payload):
 
     cleaned_values = {}
     for key, column in columns.items():
+        if column.is_signup_closed:
+            try:
+                cleaned_values[key] = closed_column_value(column, raw_values, existing.values if existing else None)
+            except ValidationError as exc:
+                return None, ("field_closed", exc.messages[0], 409)
+            if existing and existing.attending != attending and cleaned_values[key]:
+                return None, ("field_closed", "Für ein bereits geschlossenes Teilprogramm besteht eine Zusage. "
+                              "Bitte kontaktiere die Organisatoren, um deine Anwesenheit zu ändern.", 409)
+            continue
         raw_value = raw_values.get(key)
         if column.field_type == EventSignupColumn.FIELD_TYPE_CHECKBOX:
             if raw_value is None:
@@ -484,7 +497,7 @@ def v1_event_signup_api(request, slug):
                                        **_lock_fields(client_key, attempted_vulgo, _pin_lock_state(event, attempted_vulgo)))
             if operation in ("read", "update"):
                 response, pin_state = _edit_signup(event, payload, operation, member=member)
-                if is_internal(event) and response.status_code >= 400:
+                if is_internal(event) and response.status_code >= 400 and json.loads(response.content).get("code") != "field_closed":
                     return deny_member(pin_state)
                 if response.status_code in (403, 429):
                     record_failure(client_key, attempted_vulgo)
@@ -500,7 +513,7 @@ def v1_event_signup_api(request, slug):
                 return _error_response("rate_limited", "Bitte warte kurz, bevor du das Formular erneut absendest.", 429)
             cleaned, error = _normalize_signup_payload(event, payload)
             if error is not None:
-                if is_internal(event):
+                if is_internal(event) and error[0] != "field_closed":
                     return deny_member()
                 code, message, status = error
                 return _error_response(code, message, status)
@@ -599,7 +612,7 @@ def _edit_signup(event, payload, operation, member=None):
         signup.member_profile = member
         signup.save(source=EventSignup.SOURCE_API)
     if operation == "update":
-        cleaned, error = _normalize_signup_payload(event, payload)
+        cleaned, error = _normalize_signup_payload(event, payload, existing=signup)
         if error:
             return _error_response(*error), None
         signup.attending = cleaned["attending"]

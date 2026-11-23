@@ -2,6 +2,7 @@ from django import forms
 from django.forms import BaseInlineFormSet, inlineformset_factory
 
 from .models import Event, EventSignup, EventSignupColumn
+from .signup_deadlines import closed_column_value
 
 
 class EventForm(forms.ModelForm):
@@ -86,6 +87,13 @@ class EventForm(forms.ModelForm):
 
 
 class EventSignupColumnForm(forms.ModelForm):
+    signup_deadline_at = forms.DateTimeField(
+        required=False, label="Anmeldeschluss dieses Teilprogramms",
+        widget=forms.DateTimeInput(attrs={"type": "datetime-local"}, format="%Y-%m-%dT%H:%M"),
+        input_formats=["%Y-%m-%dT%H:%M"],
+        help_text="Schweizer Zeit. Leer: Anmeldeschluss des Anlasses. Eine spätere Frist verlängert die Gesamtfrist nicht.",
+    )
+
     class Meta:
         model = EventSignupColumn
         fields = (
@@ -97,6 +105,7 @@ class EventSignupColumnForm(forms.ModelForm):
             "is_public",
             "field_options",
             "placeholder",
+            "signup_deadline_at",
         )
         labels = {
             "label": "Spaltentitel",
@@ -199,6 +208,11 @@ class EventSignupPublicForm(forms.Form):
 
             self.fields[field_name] = field
 
+            if column.is_signup_closed:
+                field.disabled = True
+                field.required = False
+                field.help_text = "🔒 Anmeldung geschlossen. " + field.help_text
+
     def clean_website(self):
         value = (self.cleaned_data.get("website") or "").strip()
         if value:
@@ -218,6 +232,14 @@ class EventSignupPublicForm(forms.Form):
             raise forms.ValidationError("Für diesen Anlass sind keine Anmeldungen möglich.")
         if self.event.is_signup_closed:
             raise forms.ValidationError("Die Anmeldung für diesen Anlass ist geschlossen.")
+        for column in self.columns:
+            if column.is_signup_closed:
+                name = f"col_{column.key}"
+                submitted = {column.key: self.data[name]} if name in self.data else {}
+                try:
+                    closed_column_value(column, submitted)
+                except forms.ValidationError as exc:
+                    self.add_error(name, exc)
         return cleaned_data
 
     def build_values(self):

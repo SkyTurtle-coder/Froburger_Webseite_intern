@@ -218,6 +218,7 @@ class EventSignupColumn(models.Model):
     is_required = models.BooleanField(default=False)
     is_public = models.BooleanField(default=False)
     field_options = models.TextField(blank=True)
+    signup_deadline_at = models.DateTimeField(blank=True, null=True)
     placeholder = models.CharField(max_length=200, blank=True)
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
@@ -241,6 +242,14 @@ class EventSignupColumn(models.Model):
     @property
     def options(self):
         return [line.strip() for line in self.field_options.splitlines() if line.strip()]
+
+    @property
+    def signup_deadline(self):
+        return min(self.signup_deadline_at, self.event.signup_deadline) if self.signup_deadline_at else self.event.signup_deadline
+
+    @property
+    def is_signup_closed(self):
+        return timezone.now() >= self.signup_deadline
 
 
 class EventSignupQuerySet(models.QuerySet):
