@@ -95,7 +95,7 @@ class ProfileBaseForm(forms.ModelForm):
             "degree_program": "Studiengang",
         }
         help_texts = {
-            "hide_real_name_on_website": "Im nächsten Webseiten-Snapshot werden Vor- und Nachname durch den Vulgo ersetzt. Im internen Bereich bleiben sie sichtbar.",
+            "hide_real_name_on_website": "Die Änderung der Privatsphäre-Einstellung kann bis zu 5 Minuten dauern.",
             "academic_title": "Beispielsweise Dr. med., MSc, BSc oder Prof. Dr.",
         }
 
