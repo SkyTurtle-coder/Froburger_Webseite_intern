@@ -80,3 +80,12 @@ Zusätzliche Tests: `python manage.py test events.tests_signup_deadlines --noinp
 Für den Live-Einsatz müssen Backend samt Migration 0016 und das zugehörige
 WordPress-Update gemeinsam ausgerollt werden, zuerst Django. Die bisherigen
 gezielten Tenue-/Mitglieder-Deployskripte enthalten dieses Update nicht.
+
+Gezieltes Deployment aus `app/intern`:
+`powershell -NoProfile -ExecutionPolicy Bypass -File .\deploy\Deploy-ProgramDeadlines.ps1 -Deploy`.
+Danach das WordPress-Paket `docs/program-deadlines/Deploy-ProgramDeadlines.ps1`
+ausführen. Ohne `-Deploy` wird nur lokal gebaut. Voraussetzung: Migration 0015.
+Der Installer prüft den Patch vor dem Schreiben und sichert Code sowie Datenbank.
+Bei Fehlern vor der Migration wird der Code zurückgesetzt. Sobald die Migration
+begonnen hat, bleibt der Dienst bei einem Fehler zur Prüfung gestoppt; die
+Datenbank wird niemals automatisch durch ein altes Backup ersetzt.
