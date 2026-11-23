@@ -204,3 +204,19 @@ Abgedeckt sind unter anderem:
 - sensible Dokumente nicht direkt ueber den Webserver freigeben
 
 Weitere produktionsnahe Beispiele liegen unter `deploy/`.
+
+## Klarnamen im öffentlichen Mitglieder-Snapshot
+
+Die Profiloption «Klarnamen auf Webseite verbergen» (Migration `accounts.0018`)
+ist standardmässig ausgeschaltet. Mitglieder können sie im eigenen Profil setzen,
+Administratoren auch bei anderen Profilen. Interne Namen und Berechtigungen bleiben
+unverändert. Bei aktivierter Option liefert der öffentliche Export leere Strings
+für `first_name` und `last_name`; `name` und `display_name` enthalten den Vulgo
+oder ohne Vulgo «Mitglied». Öffentliche Bildderivate erhalten einen neutralen
+Dateinamen. Schema und Hash-Validierung bleiben kompatibel.
+
+WordPress übernimmt die Änderung beim nächsten erfolgreichen Mitglieder-Snapshot.
+Bereits gespeicherte Snapshots werden durch das Setzen der Checkbox nicht direkt
+geändert. Beim Deployment zuerst Django samt Migration aktualisieren, danach die
+angepasste WordPress-Mitgliederkarte und den Snapshot aktualisieren. Vorhandene
+gezielte Deployskripte enthalten diese Erweiterung noch nicht.

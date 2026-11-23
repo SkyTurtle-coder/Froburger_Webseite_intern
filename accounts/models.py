@@ -57,6 +57,7 @@ class Profile(models.Model):
     avatar_icon = models.CharField(max_length=16, choices=AvatarIcon.choices, blank=True)
     first_name = models.CharField(max_length=150)
     last_name = models.CharField(max_length=150)
+    hide_real_name_on_website = models.BooleanField("Klarnamen auf Webseite verbergen", default=False)
     vulgo = models.CharField(max_length=150, blank=True)
     academic_title = models.CharField("Abschluss / Titel", max_length=150, blank=True)
     degree_program = models.CharField("Studiengang", max_length=255, blank=True)

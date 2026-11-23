@@ -146,7 +146,9 @@ def _collect_public_roles_by_section(profile):
 
 
 def _member_payload(profile, public_roles):
-    display_name = f"{profile.first_name} {profile.last_name}".strip()
+    first_name = "" if profile.hide_real_name_on_website else profile.first_name
+    last_name = "" if profile.hide_real_name_on_website else profile.last_name
+    display_name = (profile.vulgo.strip() or "Mitglied") if profile.hide_real_name_on_website else f"{first_name} {last_name}".strip()
     avatar_icon = profile.avatar_icon if profile.avatar_icon in Profile.AvatarIcon.values else None
     public_photo = None if avatar_icon else build_public_member_photo(profile)
     photo = public_photo if public_photo and public_photo["variants"] else None
@@ -161,8 +163,8 @@ def _member_payload(profile, public_roles):
         # below; keep those two in sync if this ever changes again.
         "display_name": display_name,
         "name": display_name,
-        "first_name": profile.first_name,
-        "last_name": profile.last_name,
+        "first_name": first_name,
+        "last_name": last_name,
         "vulgo": profile.vulgo,
         "entry_year": profile.entry_year,
         "entry_semester": profile.entry_semester,

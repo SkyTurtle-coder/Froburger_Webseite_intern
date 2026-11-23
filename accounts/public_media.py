@@ -71,7 +71,7 @@ def _ensure_derivatives(profile, source_path):
             raise ValueError("Source image has no usable dimensions.")
 
         version = _build_version(source_path)
-        stem = _safe_stem(source_path)
+        stem = "member-photo" if profile.hide_real_name_on_website else _safe_stem(source_path)
         variants = {}
 
         for variant_key, configured_size in PUBLIC_MEMBER_PHOTO_SIZES:
