@@ -289,6 +289,8 @@ def sync_profile_side_effects(profile):
 def _purge_media_if_no_longer_public(profile):
     if not is_public_member(profile) or profile.avatar_icon in Profile.AvatarIcon.values:
         public_media.purge_public_member_media(profile.pk)
+    elif profile.hide_real_name_on_website:
+        public_media.purge_identifying_public_member_media(profile.pk)
 
 
 def memorial_queryset():

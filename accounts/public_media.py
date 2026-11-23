@@ -112,6 +112,21 @@ def purge_public_member_media(profile_pk):
     shutil.rmtree(public_root, ignore_errors=True)
 
 
+def purge_identifying_public_member_media(profile_pk):
+    """Deletes derivatives named after the original upload, keeping neutral ones.
+
+    Used once a member hides their real name on the website: older derivatives
+    may carry the upload filename (often the member's name) and nginx serves
+    them without an auth check.
+    """
+    public_root = Path(settings.MEDIA_ROOT) / "public" / "members" / str(profile_pk)
+    if not public_root.is_dir():
+        return
+    for path in public_root.iterdir():
+        if path.is_file() and not path.name.startswith("member-photo-"):
+            path.unlink(missing_ok=True)
+
+
 def _build_version(source_path):
     stat = source_path.stat()
     digest = hashlib.sha256(f"{source_path.name}|{stat.st_mtime_ns}|{stat.st_size}".encode("utf-8")).hexdigest()

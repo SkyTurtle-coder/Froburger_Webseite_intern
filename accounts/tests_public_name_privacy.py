@@ -1,6 +1,7 @@
 import json
 import tempfile
 from io import BytesIO
+from pathlib import Path
 
 from PIL import Image
 from django.contrib.auth.models import User
@@ -103,3 +104,20 @@ class PublicNamePrivacyTests(TestCase):
             self.assertNotIn("geheimernachname", raw)
             photo = payload["sections"]["salon"]["members"][0]["photo"]
             self.assertIn("member-photo-", photo["variants"]["small"]["url"])
+
+    @override_settings(PUBLIC_MEDIA_BASE_URL="https://intern.example.test/media/")
+    def test_enabling_hides_previously_published_named_derivatives(self):
+        with tempfile.TemporaryDirectory() as directory, override_settings(MEDIA_ROOT=directory):
+            image = BytesIO()
+            Image.new("RGB", (160, 160), "green").save(image, "JPEG")
+            self.profile.photo = SimpleUploadedFile("GeheimerVorname.jpg", image.getvalue(), content_type="image/jpeg")
+            self.profile.save()
+            build_public_members_payload()
+            public_root = Path(directory) / "public" / "members" / str(self.profile.pk)
+            self.assertTrue(any(p.name.startswith("geheimervorname") for p in public_root.iterdir()))
+            with self.captureOnCommitCallbacks(execute=True):
+                self.hide()
+            build_public_members_payload()
+            names = [p.name for p in public_root.iterdir()]
+            self.assertTrue(names)
+            self.assertTrue(all(name.startswith("member-photo-") for name in names))
