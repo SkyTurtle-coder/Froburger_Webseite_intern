@@ -55,6 +55,14 @@ if ! sudo cmp -s "$forum_update" "$app/forum/models.py"; then
     sudo install -o avfapp -g avfapp -m 644 "$forum_update" "$app/forum/models.py"
 fi
 
+# git apply inherits the restrictive deployment umask for written files.
+# Repair permissions on retries as well, including files patched before a failed check.
+changed_files=$(git apply --numstat "$patch_file" | cut -f3)
+while IFS= read -r file; do
+    sudo chown avfapp:avfapp "$app/$file"
+    sudo chmod 644 "$app/$file"
+done <<< "$changed_files"
+
 django check
 django migrate documents --noinput
 django migrate forum --noinput
