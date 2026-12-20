@@ -14,7 +14,7 @@ New-Item -ItemType Directory -Path $package | Out-Null
 $patch = Join-Path $package 'account-delete.patch'
 $tracked = @(
     'accounts/urls.py', 'accounts/views.py', 'documents/models.py',
-    'forum/models.py', 'forum/services.py', 'templates/accounts/profile_detail.html',
+    'forum/services.py', 'templates/accounts/profile_detail.html',
     'templates/core/dashboard.html', 'templates/documents/document_hub.html',
     'templates/documents/partials/document_tree_document.html', 'templates/documents/spreadsheet_edit.html',
     'templates/forum/comment.html', 'templates/forum/comment_form.html'

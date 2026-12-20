@@ -20,12 +20,39 @@ apply_patch() {
     sudo git -c safe.directory="$app" -C "$app" apply "$@" "$patch_file"
 }
 
+# Update only the author fields, preserving server-specific forum model changes.
+forum_update=$(mktemp "/tmp/$release/forum-models.XXXXXX")
+sudo python3 - "$app/forum/models.py" "$forum_update" <<'PYTHON'
+from pathlib import Path
+import sys
+
+source, destination = map(Path, sys.argv[1:])
+content = source.read_bytes()
+lines = content.splitlines(keepends=True)
+for relation in ("forum_issues", "forum_comments"):
+    before = f'    author = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.PROTECT, related_name="{relation}")'.encode()
+    after = before.replace(b"models.PROTECT", b"models.SET_NULL, null=True, blank=True")
+    matches = [i for i, line in enumerate(lines) if line.rstrip(b"\r\n") in (before, after)]
+    if len(matches) != 1:
+        sys.exit(f"Unexpected forum author field: {relation}")
+    index = matches[0]
+    if lines[index].startswith(before):
+        lines[index] = lines[index].replace(before, after, 1)
+destination.write_bytes(b"".join(lines))
+PYTHON
+
 sudo systemctl is-active --quiet avf-intern
 if ! apply_patch --reverse --check 2>/dev/null; then
     apply_patch --check
     sudo install -d -m 700 "$backup"
     sudo install -m 600 "$patch_file" "$backup/account-delete.patch"
     apply_patch
+fi
+
+if ! sudo cmp -s "$forum_update" "$app/forum/models.py"; then
+    sudo install -d -m 700 "$backup"
+    sudo cp -p "$app/forum/models.py" "$backup/forum-models.py"
+    sudo install -o avfapp -g avfapp -m 644 "$forum_update" "$app/forum/models.py"
 fi
 
 django check
