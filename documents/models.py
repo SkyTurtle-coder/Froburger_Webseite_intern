@@ -57,7 +57,7 @@ class Document(models.Model):
     )
     visibility = models.CharField(max_length=16, choices=FolderScope.choices)
     file = models.FileField(upload_to="protected/", max_length=255)
-    uploaded_by = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.PROTECT, related_name="uploaded_documents")
+    uploaded_by = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, blank=True, related_name="uploaded_documents")
     uploaded_at = models.DateTimeField(auto_now_add=True)
     spreadsheet_revision = models.PositiveIntegerField(default=0)
 
@@ -139,7 +139,7 @@ class SpreadsheetRevision(models.Model):
     document = models.ForeignKey(Document, on_delete=models.CASCADE, related_name="spreadsheet_revisions")
     revision = models.PositiveIntegerField()
     file = models.FileField(upload_to="protected/spreadsheet-revisions/", max_length=255)
-    saved_by = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.PROTECT)
+    saved_by = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, blank=True)
     saved_at = models.DateTimeField(auto_now_add=True)
 
     class Meta:

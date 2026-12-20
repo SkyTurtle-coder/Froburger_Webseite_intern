@@ -1,3 +1,4 @@
+from functools import partial
 from pathlib import Path
 import unicodedata
 
@@ -7,6 +8,7 @@ from django.contrib.auth import update_session_auth_hash
 from django.contrib.auth.decorators import login_required
 from django.contrib.auth.mixins import LoginRequiredMixin
 from django.contrib.auth.views import LoginView
+from django.core.exceptions import PermissionDenied
 from django.core.files.storage import default_storage
 from django.db import transaction
 from django.db.models import Q
@@ -21,7 +23,9 @@ from django.views.generic.detail import SingleObjectMixin
 
 from core.permissions import RoleAccessMixin
 from documents.models import Document, DocumentFolder, FolderScope
+from events.models import EventSignup
 
+from . import public_media
 from .auth_forms import VulgoAuthenticationForm
 from .forms import (
     AdminProfileForm,
@@ -298,6 +302,7 @@ class ProfileDetailView(LoginRequiredMixin, DetailView):
         context["can_access_sensitive_documents"] = self.object.can_access_sensitive_documents()
         context["is_own_profile"] = viewer_profile.pk == self.object.pk
         context["can_manage_profile"] = viewer_profile.can_manage_roles()
+        context["can_delete_account"] = context["can_manage_profile"] and not context["is_own_profile"]
         context["show_birth_date"] = context["is_own_profile"] or context["can_manage_profile"]
         context["show_death_date"] = False
         context["profile_completion"] = self.object.editable_profile_completion
@@ -305,6 +310,44 @@ class ProfileDetailView(LoginRequiredMixin, DetailView):
         context["membership_status_label"] = self.object.membership_status_label
         context["password_reset_form"] = AdminUserPasswordResetForm(user=self.object.user)
         return context
+
+
+@method_decorator(never_cache, name="dispatch")
+class ProfileAccountDeleteView(RoleAccessMixin, DetailView):
+    model = Profile
+    template_name = "accounts/profile_confirm_delete.html"
+    context_object_name = "profile_obj"
+    required_roles = ("ADMIN",)
+
+    def get_queryset(self):
+        queryset = Profile.objects.select_related("user")
+        if self.request.method == "POST":
+            queryset = queryset.select_for_update()
+        return queryset
+
+    def get_object(self, queryset=None):
+        profile = super().get_object(queryset)
+        if profile.user_id == self.request.user.pk:
+            raise PermissionDenied
+        return profile
+
+    @transaction.atomic
+    def post(self, request, *args, **kwargs):
+        self.object = self.get_object()
+        if request.POST.get("confirm") != "yes":
+            return self.render_to_response(self.get_context_data(), status=400)
+
+        profile_pk = self.object.pk
+        name = self.object.display_name
+        photo = self.object.photo
+        EventSignup.all_objects.filter(member_profile=self.object).update(member_profile=None)
+        self.object.user.delete()
+        transaction.on_commit(partial(public_media.purge_public_member_media, profile_pk), robust=True)
+        if photo and not Profile.objects.filter(photo=photo.name).exists():
+            transaction.on_commit(partial(photo.storage.delete, photo.name), robust=True)
+
+        messages.success(request, f"Das Konto von {name} wurde endgültig gelöscht.")
+        return redirect("profile-list")
 
 
 class ProfileUpdateView(LoginRequiredMixin, UpdateView):

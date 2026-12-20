@@ -1,0 +1,18 @@
+{% extends "base.html" %}
+
+{% block page_title %}Konto löschen{% endblock %}
+
+{% block content %}
+<section class="panel panel--narrow">
+    <div class="panel__header">
+        <h2>Konto von {{ profile_obj.display_name }} löschen?</h2>
+    </div>
+    <p>Das Benutzerkonto ({{ profile_obj.user.username }}) und das Mitgliederprofil werden dauerhaft gelöscht. Das kann nicht rückgängig gemacht werden.</p>
+    <p>Dokumente, Forumsbeiträge und Anlassanmeldungen bleiben erhalten.</p>
+    <form method="post" class="button-row">
+        {% csrf_token %}
+        <a href="{% url 'profile-detail' profile_obj.pk %}" class="button button--ghost">Abbrechen</a>
+        <button type="submit" name="confirm" value="yes" class="button button--danger">Konto endgültig löschen</button>
+    </form>
+</section>
+{% endblock %}

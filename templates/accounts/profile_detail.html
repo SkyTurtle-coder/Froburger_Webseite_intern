@@ -110,6 +110,9 @@
                 {% if can_manage_profile %}
                 <a href="{% url 'profile-password-reset' profile_obj.pk %}" class="button button--ghost">Passwort zur&uuml;cksetzen (Admin)</a>
                 {% endif %}
+                {% if can_delete_account %}
+                <a href="{% url 'profile-account-delete' profile_obj.pk %}" class="button button--ghost button--danger-ghost">Konto löschen</a>
+                {% endif %}
                 {% if is_own_profile or can_manage_profile %}
                 <a href="{% url 'profile-edit' profile_obj.pk %}" class="button">Bearbeiten</a>
                 {% endif %}

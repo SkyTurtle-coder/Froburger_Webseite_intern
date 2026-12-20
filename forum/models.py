@@ -14,7 +14,7 @@ class Issue(models.Model):
     title = models.CharField("Titel", max_length=200)
     description = models.TextField("Beschreibung", max_length=10000)
     pdf = models.FileField("PDF-Ausgabe", upload_to=issue_pdf_path, max_length=255)
-    author = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.PROTECT, related_name="forum_issues")
+    author = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, blank=True, related_name="forum_issues")
     created_at = models.DateTimeField(auto_now_add=True)
     publication_date = models.DateField("Veröffentlichungsdatum", default=timezone.localdate, db_index=True)
     updated_at = models.DateTimeField(auto_now=True)
@@ -34,7 +34,7 @@ class Issue(models.Model):
 
 class Comment(models.Model):
     issue = models.ForeignKey(Issue, on_delete=models.CASCADE, related_name="comments")
-    author = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.PROTECT, related_name="forum_comments")
+    author = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, blank=True, related_name="forum_comments")
     body = models.TextField("Kommentar", max_length=5000)
     parent = models.ForeignKey("self", on_delete=models.PROTECT, null=True, blank=True, related_name="direct_replies")
     # Flat threads retain the direct recipient without unbounded visual nesting.

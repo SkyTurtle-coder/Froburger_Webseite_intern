@@ -80,7 +80,7 @@
     <ul class="spreadsheet-history__list">
         {% for item in revisions %}
         <li>
-            <span>Version {{ item.revision }} · {{ item.saved_at|date:"d.m.Y H:i" }} · {{ item.saved_by.profile.display_name }}</span>
+            <span>Version {{ item.revision }} · {{ item.saved_at|date:"d.m.Y H:i" }} · {{ item.saved_by.profile.display_name|default:"Gelöschtes Konto" }}</span>
             <a class="text-link" href="{% url 'spreadsheet-revision-download' document.pk item.revision %}">Herunterladen</a>
         </li>
         {% endfor %}

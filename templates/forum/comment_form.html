@@ -1,6 +1,6 @@
 {% extends "forum/base.html" %}
 {% block content %}
-<section class="panel"><p class="section-kicker">{{ issue.title }}</p><h2>{% if comment %}Kommentar bearbeiten{% elif parent %}Antwort an {{ parent.author.profile.vulgo }}{% else %}Kommentar verfassen{% endif %}</h2>
+<section class="panel"><p class="section-kicker">{{ issue.title }}</p><h2>{% if comment %}Kommentar bearbeiten{% elif parent %}Antwort an {% if parent.author_id %}{{ parent.author.profile.vulgo }}{% else %}Gelöschtes Konto{% endif %}{% else %}Kommentar verfassen{% endif %}</h2>
     <form method="post" class="form-stack" action="{% if comment %}{% url 'forum:comment-edit' comment.pk %}{% else %}{% url 'forum:comment-create' issue.pk %}{% endif %}">
         {% csrf_token %}{{ form.non_field_errors }}
         {% if parent %}<input type="hidden" name="parent" value="{{ parent.pk }}">{% endif %}
