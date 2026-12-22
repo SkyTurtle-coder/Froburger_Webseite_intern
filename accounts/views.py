@@ -303,7 +303,7 @@ class ProfileDetailView(LoginRequiredMixin, DetailView):
         context["is_own_profile"] = viewer_profile.pk == self.object.pk
         context["can_manage_profile"] = viewer_profile.can_manage_roles()
         context["can_delete_account"] = context["can_manage_profile"] and not context["is_own_profile"]
-        context["show_birth_date"] = context["is_own_profile"] or context["can_manage_profile"]
+        context["show_full_birth_date"] = context["is_own_profile"] or context["can_manage_profile"]
         context["show_death_date"] = False
         context["profile_completion"] = self.object.editable_profile_completion
         context["profile_roles"] = [role.display_label for role in self.object.roles.all()]

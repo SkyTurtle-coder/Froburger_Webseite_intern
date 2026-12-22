@@ -1,3 +1,4 @@
+from datetime import date, datetime, timezone as datetime_timezone
 from unittest.mock import patch
 
 from django.contrib.auth.models import User
@@ -6,6 +7,7 @@ from django.test import TestCase, override_settings
 from django.urls import reverse
 
 from accounts.models import Role
+from core.views import dashboard_birthdays
 
 
 class NavigationAndUiTests(TestCase):
@@ -52,6 +54,55 @@ class NavigationAndUiTests(TestCase):
 
     def setUp(self):
         cache.clear()
+
+    @patch("core.views.timezone.now", return_value=datetime(2026, 12, 31, 22, 45, tzinfo=datetime_timezone.utc))
+    def test_dashboard_birthdays_are_visible_to_other_members_and_ordered_across_new_year(self, _clock):
+        self.profile_a.profile.birth_date = date(1980, 12, 31)
+        self.profile_a.profile.save(update_fields=["birth_date"])
+        self.profile_b.profile.birth_date = date(1985, 1, 2)
+        self.profile_b.profile.save(update_fields=["birth_date"])
+        self.profile_c.profile.birth_date = date(1970, 1, 1)
+        self.profile_c.profile.save(update_fields=["birth_date"])
+        for viewer in (self.member, self.webx):
+            with self.subTest(viewer=viewer):
+                self.client.force_login(viewer)
+                response = self.client.get(reverse("dashboard"))
+                self.assertContains(response, "Alles Gute zum Geburtstag!")
+                self.assertContains(response, "data-birthday-confetti")
+                html = response.content.decode()
+                self.assertLess(html.index('class="hero-card"'), html.index('id="dashboard-birthdays-title"'))
+                self.assertLess(html.index('id="dashboard-birthdays-title"'), html.index("Kommende Anlässe"))
+                self.assertEqual([entry[1] for entry in response.context["birthdays_today"]], ["Zeta"])
+                self.assertEqual([entry[0] for entry in response.context["upcoming_birthdays"]],
+                                 [date(2027, 1, 1), date(2027, 1, 2)])
+                self.assertNotContains(response, "31.12.1980")
+
+    def test_dashboard_uses_local_calendar_day_and_shows_no_confetti_when_no_one_celebrates(self):
+        self.profile_a.profile.birth_date = date(1980, 12, 31)
+        self.profile_a.profile.save(update_fields=["birth_date"])
+        with patch("core.views.timezone.now", return_value=datetime(2026, 12, 31, 23, 45, tzinfo=datetime_timezone.utc)):
+            self.client.force_login(self.member)
+            response = self.client.get(reverse("dashboard"))
+        self.assertContains(response, 'data-birthday-date="2027-01-01"')
+        self.assertNotContains(response, "data-birthday-confetti")
+        html = response.content.decode()
+        self.assertLess(html.index("Kommende Anlässe"), html.index('id="dashboard-birthdays-title"'))
+
+    def test_dashboard_birthdays_skip_inactive_and_deceased_members_and_handle_leap_day(self):
+        self.profile_a.profile.birth_date = date(1980, 2, 29)
+        self.profile_a.profile.save(update_fields=["birth_date"])
+        self.profile_b.profile.birth_date = date(1985, 2, 28)
+        self.profile_b.profile.death_date = date(2026, 1, 1)
+        self.profile_b.profile.save(update_fields=["birth_date", "death_date"])
+        self.profile_c.is_active = False
+        self.profile_c.save(update_fields=["is_active"])
+        self.profile_c.profile.birth_date = date(1980, 2, 28)
+        self.profile_c.profile.save(update_fields=["birth_date"])
+
+        self.assertEqual(dashboard_birthdays(date(2027, 2, 28)),
+                         ([(date(2027, 2, 28), "Zeta", self.profile_a.profile.pk)], []))
+        self.assertEqual(dashboard_birthdays(date(2028, 2, 28)),
+                         ([], [(date(2028, 2, 29), "Zeta", self.profile_a.profile.pk)]))
 
     def test_activation_video_is_at_end_of_first_help_section(self):
         response = self.client.get(reverse("login_help"))

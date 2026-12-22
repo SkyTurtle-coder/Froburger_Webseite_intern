@@ -1,0 +1,75 @@
+.dashboard-birthdays {
+    position: relative;
+    isolation: isolate;
+}
+
+.dashboard-grid + .dashboard-birthdays {
+    margin-top: clamp(1.25rem, 2.5vw, 1.75rem);
+}
+
+.dashboard-birthdays h2 {
+    margin: 0 0 .75rem;
+}
+
+.dashboard-birthdays h3 {
+    margin: 0 0 .4rem;
+    font-size: 1.05rem;
+}
+
+.dashboard-birthdays__content {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 17rem), 1fr));
+    gap: .85rem 1.5rem;
+    align-items: start;
+}
+
+.dashboard-birthdays__content > p {
+    margin: 0;
+    color: var(--muted);
+}
+
+.dashboard-birthdays__today {
+    padding: .85rem 1rem;
+    border-radius: var(--radius-sm);
+    background: var(--tint);
+}
+
+.dashboard-birthdays ul {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.dashboard-birthdays__today ul {
+    display: flex;
+    flex-wrap: wrap;
+    gap: .25rem 1rem;
+}
+
+.dashboard-birthdays li {
+    overflow-wrap: anywhere;
+}
+
+.dashboard-birthdays__list li {
+    display: grid;
+    grid-template-columns: min(7rem, 35%) 1fr;
+    gap: .75rem;
+    padding-block: .3rem;
+}
+
+.dashboard-birthdays__list li + li {
+    border-top: 1px solid var(--line);
+}
+
+.dashboard-birthdays__list time {
+    color: var(--muted);
+}
+
+.dashboard-birthdays__confetti {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    border-radius: inherit;
+    pointer-events: none;
+}

@@ -1,3 +1,6 @@
+from calendar import isleap
+from datetime import date, timedelta
+
 from django.contrib.auth.mixins import LoginRequiredMixin
 from django.http import JsonResponse
 from django.utils import timezone
@@ -8,6 +11,29 @@ from documents.models import Document
 from events.models import Event
 
 
+def dashboard_birthdays(today):
+    profiles = Profile.objects.filter(
+        user__is_active=True, birth_date__lte=today, death_date__isnull=True,
+    ).only("first_name", "last_name", "vulgo", "birth_date", "death_date", "exit_year", "exit_semester")
+    celebrations = []
+    end = today + timedelta(days=30)
+    for profile in profiles:
+        if not profile.is_active_member:
+            continue
+        month, day = profile.birth_date.month, profile.birth_date.day
+        year = today.year + ((month, day) < (today.month, today.day))
+        if (month, day) == (2, 29) and not isleap(year):
+            day = 28
+        birthday = date(year, month, day)
+        if birthday <= end:
+            celebrations.append((birthday, profile.vulgo or profile.full_name, profile.pk))
+    celebrations.sort(key=lambda birthday: (birthday[0], birthday[1].casefold(), birthday[2]))
+    return (
+        [entry for entry in celebrations if entry[0] == today],
+        [entry for entry in celebrations if entry[0] > today][:5],
+    )
+
+
 class DashboardView(LoginRequiredMixin, TemplateView):
     template_name = "core/dashboard.html"
 
@@ -15,6 +41,11 @@ class DashboardView(LoginRequiredMixin, TemplateView):
         context = super().get_context_data(**kwargs)
         profile = self.request.user.profile
         now = timezone.now()
+        birthday_timezone = timezone.get_default_timezone()
+        today = timezone.localdate(now, birthday_timezone)
+        context["birthday_date"] = today
+        context["birthday_timezone"] = str(birthday_timezone)
+        context["birthdays_today"], context["upcoming_birthdays"] = dashboard_birthdays(today)
         document_queryset = Document.objects.select_related("folder", "uploaded_by").order_by("-uploaded_at", "title")
         if not profile.can_access_sensitive_documents():
             document_queryset = document_queryset.filter(visibility="GENERAL")

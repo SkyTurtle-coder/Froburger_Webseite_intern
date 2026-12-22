@@ -1,6 +1,13 @@
 {% extends "base.html" %}
+{% load static %}
 
 {% block page_title %}Übersicht{% endblock %}
+
+{% block extra_head %}
+{{ block.super }}
+<link rel="stylesheet" href="{% static 'css/dashboard-birthdays.css' %}">
+<script src="{% static 'js/dashboard-birthdays.js' %}" defer></script>
+{% endblock %}
 
 {% block content %}
 <section class="hero-card">
@@ -76,6 +83,10 @@
         </div>
     </div>
 </section>
+
+{% if birthdays_today %}
+{% include "core/dashboard_birthdays.html" %}
+{% endif %}
 
 {% if admin_metrics %}
 <section class="panel">
@@ -161,4 +172,8 @@
         </div>
     </section>
 </section>
+
+{% if not birthdays_today %}
+{% include "core/dashboard_birthdays.html" %}
+{% endif %}
 {% endblock %}

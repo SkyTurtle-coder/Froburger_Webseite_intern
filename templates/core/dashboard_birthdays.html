@@ -1,0 +1,34 @@
+<section class="panel dashboard-birthdays" aria-labelledby="dashboard-birthdays-title"
+         data-birthday-date="{{ birthday_date|date:'Y-m-d' }}" data-birthday-timezone="{{ birthday_timezone }}">
+    <h2 id="dashboard-birthdays-title">Geburtstage</h2>
+    <div class="dashboard-birthdays__content">
+        {% if birthdays_today %}
+        <div class="dashboard-birthdays__today">
+            <h3>Alles Gute zum Geburtstag!</h3>
+            <ul aria-label="Geburtstage heute">
+                {% for birthday, name, profile_pk in birthdays_today %}
+                <li><a class="text-link" href="{% url 'profile-detail' profile_pk %}">{{ name }}</a></li>
+                {% endfor %}
+            </ul>
+        </div>
+        {% endif %}
+        {% if upcoming_birthdays %}
+        <div>
+            <h3>Demnächst</h3>
+            <ul class="dashboard-birthdays__list">
+                {% for birthday, name, profile_pk in upcoming_birthdays %}
+                <li>
+                    <time datetime="{{ birthday|date:'Y-m-d' }}">{{ birthday|date:"j. F" }}</time>
+                    <a class="text-link" href="{% url 'profile-detail' profile_pk %}">{{ name }}</a>
+                </li>
+                {% endfor %}
+            </ul>
+        </div>
+        {% elif not birthdays_today %}
+        <p>Keine Geburtstage in den nächsten 30 Tagen.</p>
+        {% endif %}
+    </div>
+    {% if birthdays_today %}
+    <canvas class="dashboard-birthdays__confetti" data-birthday-confetti aria-hidden="true" hidden></canvas>
+    {% endif %}
+</section>

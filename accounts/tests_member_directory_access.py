@@ -56,13 +56,20 @@ class MemberDirectoryAccessTests(TestCase):
         response = self.client.get(reverse("member-directory"))
         self.assertContains(response, "images/profile-icons/Fux_M-384.png")
 
-    def test_member_can_read_other_profile_but_sees_no_write_controls_or_birth_date(self):
+    def test_member_can_read_birthday_but_sees_no_write_controls_or_birth_year(self):
         response = self.client.get(self.detail_url)
         self.assertContains(response, "Anna")
         self.assertNotContains(response, f'href="{self.edit_url}"')
         self.assertNotContains(response, self.reset_url)
         self.assertNotContains(response, "Geburtsdatum")
         self.assertNotContains(response, "12.04.1990")
+        self.assertContains(response, "<dd>12. April</dd>", html=True)
+
+    def test_own_profile_and_admin_keep_full_birth_date(self):
+        for viewer in (self.target, self.admin):
+            with self.subTest(viewer=viewer):
+                self.client.force_login(viewer)
+                self.assertContains(self.client.get(self.detail_url), "<dd>12.04.1990</dd>", html=True)
 
     def test_member_can_read_other_photo(self):
         self.save_photo()

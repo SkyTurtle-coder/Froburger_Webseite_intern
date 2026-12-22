@@ -60,10 +60,15 @@
                     <dd>{{ profile_obj.membership_period_display }}</dd>
                 </div>
                 {% endif %}
-                {% if show_birth_date %}
+                {% if show_full_birth_date %}
                 <div class="detail-list__item">
                     <dt>Geburtsdatum</dt>
                     <dd>{% if profile_obj.birth_date %}{{ profile_obj.birth_date|date:"d.m.Y" }}{% else %}Noch nicht hinterlegt{% endif %}</dd>
+                </div>
+                {% elif profile_obj.birth_date %}
+                <div class="detail-list__item">
+                    <dt>Geburtstag</dt>
+                    <dd>{{ profile_obj.birth_date|date:"j. F" }}</dd>
                 </div>
                 {% endif %}
                 {% if show_death_date %}
