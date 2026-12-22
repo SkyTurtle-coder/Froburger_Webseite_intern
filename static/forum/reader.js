@@ -3,8 +3,12 @@ if (reader) {
     const status = reader.querySelector('[data-status]');
     const viewport = reader.querySelector('[data-viewport]');
     const pageInput = reader.querySelector('[data-page]');
+    const previous = reader.querySelector('[data-page-prev]');
+    const next = reader.querySelector('[data-page-next]');
     const zoomInput = reader.querySelector('[data-zoom]');
     const fullscreen = reader.querySelector('[data-fullscreen]');
+    const fallback = reader.querySelector('[data-reader-fallback]');
+    status.textContent = 'PDF wird geladen …';
     let pdfjs, current = 0, generation = 0, rendering = false, pending = false;
     const pages = [];
     const top = item => item.element.getBoundingClientRect().top - viewport.getBoundingClientRect().top + viewport.scrollTop;
@@ -24,9 +28,11 @@ if (reader) {
         const style = getComputedStyle(viewport);
         const width = viewport.clientWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight);
         const height = viewport.clientHeight - parseFloat(style.paddingTop) - parseFloat(style.paddingBottom);
+        const readingWidth = Math.min(width, parseFloat(style.getPropertyValue('--reader-reading-width')));
         for (const item of pages) {
             const fit = width / item.base.width;
             item.scale = Math.max(.05, zoomInput.value === 'page' ? Math.min(fit, height / item.base.height)
+                : zoomInput.value === 'read' ? readingWidth / item.base.width
                 : zoomInput.value === 'fit' ? fit : Number(zoomInput.value));
             item.height = item.base.height * item.scale;
             item.element.style.width = `${item.base.width * item.scale}px`;
@@ -53,6 +59,8 @@ if (reader) {
             return distance < best.distance ? {index: entry.index, distance} : best;
         }, {index: current, distance: Infinity}).index;
         if (document.activeElement !== pageInput) pageInput.value = current + 1;
+        previous.disabled = current === 0;
+        next.disabled = current === pages.length - 1;
         if (pages[current].element.dataset.ready) reader.dataset.rendered = String(current + 1);
         else delete reader.dataset.rendered;
         pending = true;
@@ -97,7 +105,8 @@ if (reader) {
                 }
             }
         } catch (error) {
-            status.textContent = 'Eine PDF-Seite konnte nicht geladen werden. Bitte öffne das PDF über den Link unten.';
+            status.textContent = 'Eine PDF-Seite konnte nicht geladen werden.';
+            fallback.hidden = false;
             console.error('Forum PDF rendering failed', error);
         } finally { rendering = false; }
     }
@@ -122,6 +131,8 @@ if (reader) {
         event.preventDefault();
     });
     pageInput.addEventListener('change', () => goToPage(pageInput.value));
+    previous.addEventListener('click', () => goToPage(current));
+    next.addEventListener('click', () => goToPage(current + 2));
     zoomInput.addEventListener('change', () => layout());
     function zoom(factor) {
         if (!pages.length) return;
@@ -146,8 +157,7 @@ if (reader) {
     function sizeReader() {
         if (document.fullscreenElement === reader) return;
         const y = viewport.getBoundingClientRect().top + window.scrollY;
-        const footer = reader.querySelector('.forum-reader__help').offsetHeight + reader.querySelector('.forum-reader__fallback').offsetHeight;
-        viewport.style.setProperty('--reader-height', `${Math.max(240, window.innerHeight - y - footer - 20)}px`);
+        viewport.style.setProperty('--reader-height', `${Math.max(240, window.innerHeight - y - 20)}px`);
     }
     document.addEventListener('fullscreenchange', () => {
         fullscreen.textContent = document.fullscreenElement === reader ? 'Vollbild beenden' : 'Vollbild';
@@ -183,12 +193,14 @@ if (reader) {
         viewport.replaceChildren(fragment);
         pageInput.max = pdf.numPages;
         reader.querySelector('[data-pages]').textContent = `von ${pdf.numPages}`;
-        reader.querySelector('.forum-reader__toolbar').hidden = false;
+        reader.querySelector('[data-reader-controls]').hidden = false;
+        viewport.hidden = false;
         status.textContent = '';
         sizeReader();
         layout(null);
     } catch (error) {
-        status.textContent = 'Die PDF-Ansicht konnte nicht geladen werden. Bitte öffne das PDF über den Link unten.';
+        status.textContent = 'Die PDF-Ansicht konnte nicht geladen werden.';
+        fallback.hidden = false;
         console.error('Forum PDF loading failed', error);
     }
 }

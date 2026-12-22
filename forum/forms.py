@@ -38,4 +38,4 @@ class CommentForm(forms.ModelForm):
     class Meta:
         model = Comment
         fields = ("body",)
-        widgets = {"body": forms.Textarea(attrs={"rows": 3, "maxlength": 5000})}
+        widgets = {"body": forms.Textarea(attrs={"rows": 2, "maxlength": 5000, "placeholder": "Kommentar schreiben …"})}

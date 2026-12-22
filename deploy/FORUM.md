@@ -2,9 +2,10 @@
 
 Alle angemeldeten Mitglieder lesen PDF-Ausgaben, kommentieren, antworten und
 liken Kommentare. ADMIN und WEB_X verwalten Ausgaben und moderieren Kommentare.
-Ausgaben erscheinen neueste zuerst; Kommentare und Antworten nach Likes,
-anschliessend nach Erstellungszeit absteigend. Antworten bleiben in ihrem Thread
-und verlinken den direkten Empfänger. Gelöschte Kommentare werden geleert, ihre
+Ausgaben und neue Kommentarstränge erscheinen neueste zuerst. «Beliebt» sortiert
+Kommentarstränge nach Likes und bei Gleichstand nach Aktualität. Antworten
+erscheinen chronologisch. Direktlinks öffnen die betreffende Antwort auch in
+einem eingeklappten Strang. Gelöschte Kommentare werden geleert, ihre
 Antworten bleiben erhalten. Änderungen tragen einen Zeitstempel.
 
 Antworten benachrichtigen den direkten Kommentarverfasser über die bestehende
@@ -27,6 +28,18 @@ Die ES-Module verwenden .js-Dateiendungen für bestehende Nginx-MIME-Zuordnungen
 ```
 
 ## Installation
+
+Für die Überarbeitung eines bereits installierten Forums wird gezielt der
+Reader, die Diskussion und die Ausgabenliste aktualisiert. Der aktuelle
+Git-Commit ist die Paketquelle. Mit `-Commit <SHA>` lässt sich ein bestimmter
+Commit auswählen. Der Installer sichert die betroffenen Dateien, sammelt
+statische Dateien und startet den Dienst neu. Dafür ist keine Migration nötig.
+
+```powershell
+powershell -NoProfile -ExecutionPolicy Bypass -File .\deploy\Deploy-Forum.ps1 -UpdateOnly -Deploy
+```
+
+Für eine Erstinstallation gilt der folgende Ablauf.
 
 In lokaler PowerShell, nicht auf dem Server:
 

@@ -1,4 +1,5 @@
 from functools import partial
+from urllib.parse import urlencode
 
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
@@ -54,25 +55,42 @@ def comments_for(user):
     return Comment.objects.select_related("author__profile", "parent__author__profile").annotate(
         like_count=Count("likes"),
         liked=Exists(CommentLike.objects.filter(comment_id=OuterRef("pk"), user=user)),
-    ).order_by("-like_count", "-created_at", "-pk")
+    )
+
+
+def comment_sort(request):
+    return "popular" if request.GET.get("sort") == "popular" else "recent"
+
+
+def root_comments(user, issue_id, sort):
+    ordering = ("-like_count", "-created_at", "-pk") if sort == "popular" else ("-created_at", "-pk")
+    return comments_for(user).filter(issue_id=issue_id, thread__isnull=True).order_by(*ordering)
 
 
 @login_required
 @never_cache
 def issue_detail(request, pk):
     issue = get_object_or_404(Issue, pk=pk)
-    roots = comments_for(request.user).filter(issue=issue, thread__isnull=True)
+    sort = comment_sort(request)
+    roots = root_comments(request.user, issue.pk, sort)
     page = Paginator(roots, THREADS_PER_PAGE).get_page(request.GET.get("page"))
     threads = list(page.object_list)
     by_id = {comment.pk: comment for comment in threads}
     for comment in threads:
         comment.thread_replies = []
-    for reply in comments_for(request.user).filter(thread_id__in=by_id):
+    focus = request.GET.get("focus", "")
+    for reply in comments_for(request.user).filter(thread_id__in=by_id).order_by("created_at", "pk"):
         by_id[reply.thread_id].thread_replies.append(reply)
+        if str(reply.pk) == focus:
+            by_id[reply.thread_id].show_all_replies = True
+    for comment in threads:
+        comment.first_replies = comment.thread_replies[:2]
+        comment.more_replies = comment.thread_replies[2:]
     page.object_list = threads
     return render(request, "forum/detail.html", {
         "issue": issue, "page_obj": page, "form": CommentForm(),
         "can_manage": can_manage(request.user),
+        "comment_sort": sort,
         "comment_count": issue.comments.filter(deleted_at__isnull=True).count(),
     })
 
@@ -149,9 +167,15 @@ def comment_create(request, pk):
 @login_required
 def comment_link(request, pk):
     comment = get_object_or_404(Comment, pk=pk)
-    root_ids = list(comments_for(request.user).filter(issue_id=comment.issue_id, thread__isnull=True).values_list("pk", flat=True))
+    sort = comment_sort(request)
+    root_ids = list(root_comments(request.user, comment.issue_id, sort).values_list("pk", flat=True))
     page = root_ids.index(comment.thread_id or comment.pk) // THREADS_PER_PAGE + 1
-    return redirect(f"{comment.issue.get_absolute_url()}?page={page}#comment-{comment.pk}")
+    query = {"page": page}
+    if sort == "popular":
+        query["sort"] = sort
+    if comment.thread_id:
+        query["focus"] = comment.pk
+    return redirect(f"{comment.issue.get_absolute_url()}?{urlencode(query)}#comment-{comment.pk}")
 
 
 @login_required
@@ -195,4 +219,5 @@ def comment_like(request, pk):
             CommentLike.objects.filter(comment=comment, user=request.user).delete()
         else:
             raise Http404
-    return redirect(comment)
+    url = comment.get_absolute_url()
+    return redirect(f"{url}?sort=popular" if comment_sort(request) == "popular" else url)

@@ -215,19 +215,38 @@ class ForumTests(TestCase):
         self.client.post(url, {"liked": "0"})
         self.assertEqual(self.comment.likes.count(), 0)
 
-    def test_sort_by_likes_then_newest_and_paginate_permalink(self):
+    def test_comment_sort_and_paginated_permalink(self):
         newest = Comment.objects.create(issue=self.issue, author=self.other, body="Neu")
         CommentLike.objects.create(comment=self.comment, user=self.other)
         response = self.client.get(self.issue.get_absolute_url())
-        self.assertEqual([c.pk for c in response.context["page_obj"]], [self.comment.pk, newest.pk])
-        self.comment.likes.all().delete()
-        response = self.client.get(self.issue.get_absolute_url())
         self.assertEqual([c.pk for c in response.context["page_obj"]], [newest.pk, self.comment.pk])
+        response = self.client.get(self.issue.get_absolute_url(), {"sort": "popular"})
+        self.assertEqual([c.pk for c in response.context["page_obj"]], [self.comment.pk, newest.pk])
         for i in range(15):
             Comment.objects.create(issue=self.issue, author=self.other, body=f"Kommentar {i}")
         link = self.client.get(self.comment.get_absolute_url())
         self.assertIn("?page=2#comment-", link.url)
         self.assertContains(self.client.get(link.url), self.comment.body)
+        popular_link = self.client.get(self.comment.get_absolute_url(), {"sort": "popular"})
+        self.assertIn("?page=1&sort=popular#comment-", popular_link.url)
+        self.assertContains(self.client.get(popular_link.url), 'page=2&amp;sort=popular#kommentare')
+
+    def test_reply_permalink_expands_older_thread_and_replies_remain_chronological(self):
+        replies = [
+            Comment.objects.create(issue=self.issue, author=self.other, parent=self.comment,
+                                   thread=self.comment, body=f"Antwort {i}")
+            for i in range(4)
+        ]
+        CommentLike.objects.create(comment=replies[-1], user=self.member)
+        issue_url = self.issue.get_absolute_url()
+        response = self.client.get(issue_url, {"sort": "popular"})
+        root = response.context["page_obj"][0]
+        self.assertEqual(root.first_replies, replies[:2])
+        self.assertEqual(root.more_replies, replies[2:])
+        self.assertNotContains(response, 'class="forum-more-replies" open')
+        link = self.client.get(replies[-1].get_absolute_url())
+        self.assertIn(f"focus={replies[-1].pk}#comment-{replies[-1].pk}", link.url)
+        self.assertContains(self.client.get(link.url), 'class="forum-more-replies" open')
 
     def test_issue_deletion_removes_thread_and_file(self):
         self.client.force_login(self.admin)

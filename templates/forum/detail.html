@@ -1,48 +1,95 @@
 {% extends "forum/base.html" %}
 {% load static %}
 {% block page_title %}{{ issue.title }}{% endblock %}
-{% block forum_head %}<script type="module" src="{% static 'forum/reader.js' %}?v=2"></script>{% endblock %}
+{% block forum_head %}<script type="module" src="{% static 'forum/reader.js' %}?v=3"></script>{% endblock %}
 {% block content %}
 <div class="forum-detail">
 <header class="forum-issue-header">
-    <div class="forum-issue-header__meta"><a href="{% url 'forum:list' %}" class="text-link">← Alle Ausgaben</a><span class="forum-meta">{{ issue.publication_date|date:"d.m.Y" }}</span></div>
-    <div class="forum-text">{{ issue.description|linebreaks }}</div>
-    <div class="button-row">
-        <a class="button button--ghost" href="#kommentare">Zur Diskussion ({{ comment_count }})</a>
-        {% if can_manage %}<details class="forum-manage"><summary>Verwalten</summary><div><a class="text-link" href="{% url 'forum:edit' issue.pk %}">Ausgabe bearbeiten</a><a class="text-link" href="{% url 'forum:delete' issue.pk %}">Ausgabe löschen</a></div></details>{% endif %}
+    <div class="forum-issue-header__meta">
+        <a href="{% url 'forum:list' %}" class="text-link">← Alle Ausgaben</a>
+        <time class="forum-meta" datetime="{{ issue.publication_date|date:'Y-m-d' }}">{{ issue.publication_date|date:"d.m.Y" }}</time>
     </div>
+    <div class="forum-issue-header__actions">
+        <a class="text-link" href="#kommentare">Zur Diskussion ({{ comment_count }})</a>
+        {% if can_manage %}
+        <details class="forum-menu">
+            <summary>Verwalten</summary>
+            <div class="forum-menu__panel">
+                <a class="text-link" href="{% url 'forum:edit' issue.pk %}">Ausgabe bearbeiten</a>
+                <a class="text-link" href="{% url 'forum:delete' issue.pk %}">Ausgabe löschen</a>
+            </div>
+        </details>
+        {% endif %}
+    </div>
+    {% if issue.description %}<div class="forum-text">{{ issue.description|linebreaks }}</div>{% endif %}
 </header>
 <section class="forum-reader" aria-label="PDF lesen" data-pdf-reader
          data-url="{% url 'forum:pdf' issue.pk %}"
          data-library="{% static 'vendor/pdfjs/pdf.js' %}"
          data-worker="{% static 'vendor/pdfjs/pdf.worker.js' %}"
          data-assets="{% static 'vendor/pdfjs/' %}">
-    <div class="forum-reader__toolbar" hidden>
-        <label>Seite <input type="number" value="1" min="1" data-page aria-label="PDF-Seite"></label><span data-pages></span>
-        <label>Ansicht <select data-zoom aria-label="PDF-Zoom"><option value="page">Ganze Seite</option><option value="fit">Seitenbreite</option><option value="1">100 %</option><option value="1.5">150 %</option><option value="2">200 %</option></select></label>
-        <div class="forum-reader__zoom-buttons"><button type="button" class="button button--ghost" data-zoom-out aria-label="PDF verkleinern">−</button><button type="button" class="button button--ghost" data-zoom-in aria-label="PDF vergrössern">+</button></div>
-        <button type="button" class="button button--ghost" data-fullscreen>Vollbild</button>
-        <a class="text-link" href="{% url 'forum:pdf' issue.pk %}?download=1">PDF herunterladen</a>
+    <div class="forum-reader__toolbar">
+        <div class="forum-reader__controls" data-reader-controls hidden>
+            <div class="forum-reader__group" role="group" aria-label="Seitennavigation">
+                <button type="button" class="forum-control" data-page-prev aria-label="Vorherige PDF-Seite">‹</button>
+                <input type="number" value="1" min="1" inputmode="numeric" data-page aria-label="PDF-Seite">
+                <span data-pages></span>
+                <button type="button" class="forum-control" data-page-next aria-label="Nächste PDF-Seite">›</button>
+            </div>
+            <div class="forum-reader__group" role="group" aria-label="Zoom">
+                <button type="button" class="forum-control" data-zoom-out aria-label="PDF verkleinern">−</button>
+                <select data-zoom aria-label="PDF-Zoom">
+                    <option value="read">Lesebreite</option><option value="page">Ganze Seite</option><option value="fit">Seitenbreite</option>
+                    <option value="1">100 %</option><option value="1.5">150 %</option><option value="2">200 %</option>
+                </select>
+                <button type="button" class="forum-control" data-zoom-in aria-label="PDF vergrössern">+</button>
+            </div>
+            <button type="button" class="forum-control forum-reader__fullscreen" data-fullscreen>Vollbild</button>
+        </div>
+        <details class="forum-menu forum-reader__menu">
+            <summary class="forum-control"><span aria-hidden="true">⋯</span><span class="forum-visually-hidden">PDF-Optionen</span></summary>
+            <div class="forum-menu__panel">
+                <a class="text-link" href="{% url 'forum:pdf' issue.pk %}" target="_blank" rel="noopener">PDF in neuem Tab öffnen</a>
+                <a class="text-link" href="{% url 'forum:pdf' issue.pk %}?download=1">PDF herunterladen</a>
+                <p class="forum-meta">Mit ↑ ↓ scrollen und mit ← → blättern.</p>
+            </div>
+        </details>
     </div>
-    <p class="forum-reader__status" data-status role="status">PDF wird geladen …</p>
-    <div class="forum-reader__viewport" data-viewport tabindex="0" aria-label="PDF lesen" aria-describedby="pdf-help" aria-keyshortcuts="ArrowUp ArrowDown ArrowLeft ArrowRight PageUp PageDown Home End"></div>
-    <p class="forum-reader__help" id="pdf-help">Scrollen zum Weiterlesen · ↑ ↓ bewegen · Bild ↑ ↓ scrollen · ← → vorherige / nächste Seite</p>
-    <p class="forum-reader__fallback"><a class="text-link" href="{% url 'forum:pdf' issue.pk %}" target="_blank" rel="noopener">PDF in einem eigenen Fenster öffnen ↗</a></p>
-    <noscript><p>Zum Lesen in der Seite bitte JavaScript aktivieren oder das PDF über den Link öffnen.</p></noscript>
+    <p class="forum-reader__status" data-status role="status"></p>
+    <p class="forum-reader__fallback" data-reader-fallback hidden><a class="text-link" href="{% url 'forum:pdf' issue.pk %}" target="_blank" rel="noopener">PDF direkt öffnen ↗</a></p>
+    <div class="forum-reader__viewport" data-viewport hidden tabindex="0" aria-label="PDF lesen" aria-keyshortcuts="ArrowUp ArrowDown ArrowLeft ArrowRight PageUp PageDown Home End"></div>
+    <noscript><p class="forum-reader__fallback"><a class="text-link" href="{% url 'forum:pdf' issue.pk %}">PDF direkt öffnen</a></p></noscript>
 </section>
 <section class="panel forum-discussion" id="kommentare">
-    <p class="section-kicker">Im Gespräch</p><h2>{{ comment_count }} Kommentar{{ comment_count|pluralize:",e" }}</h2>
-    <p class="forum-meta">Meiste Likes zuerst, bei Gleichstand neueste zuerst. Antworten bleiben beim zugehörigen Kommentar.</p>
+    <header class="forum-discussion__header">
+        <h2>Diskussion <span class="forum-meta">· {{ comment_count }} Kommentar{{ comment_count|pluralize:",e" }}</span></h2>
+        {% if page_obj.paginator.count > 1 %}
+        <nav class="forum-sort" aria-label="Kommentare sortieren">
+            <a href="?sort=recent#kommentare"{% if comment_sort == "recent" %} aria-current="true"{% endif %}>Neueste</a>
+            <a href="?sort=popular#kommentare"{% if comment_sort == "popular" %} aria-current="true"{% endif %}>Beliebt</a>
+        </nav>
+        {% endif %}
+    </header>
     <form method="post" action="{% url 'forum:comment-create' issue.pk %}" class="form-stack forum-compose">
-        {% csrf_token %}{% include "partials/form_field.html" with field=form.body %}
-        <div class="button-row"><button class="button" type="submit">Kommentar veröffentlichen</button><span class="forum-meta">Als {{ request.user.profile.vulgo }}</span></div>
+        {% csrf_token %}
+        <label class="forum-visually-hidden" for="{{ form.body.id_for_label }}">Kommentar</label>
+        {{ form.body }}
+        <button class="button" type="submit">Kommentar veröffentlichen</button>
     </form>
     {% for comment in page_obj %}
         <div class="forum-thread">
             {% include "forum/comment.html" %}
-            {% if comment.thread_replies %}<div class="forum-replies">
-                {% for reply in comment.thread_replies %}{% include "forum/comment.html" with comment=reply %}{% endfor %}
-            </div>{% endif %}
+            {% if comment.first_replies %}
+            <div class="forum-replies">
+                {% for reply in comment.first_replies %}{% include "forum/comment.html" with comment=reply %}{% endfor %}
+                {% if comment.more_replies %}
+                <details class="forum-more-replies"{% if comment.show_all_replies %} open{% endif %}>
+                    <summary class="text-link">{{ comment.more_replies|length }} weitere Antwort{{ comment.more_replies|length|pluralize:",en" }}</summary>
+                    {% for reply in comment.more_replies %}{% include "forum/comment.html" with comment=reply %}{% endfor %}
+                </details>
+                {% endif %}
+            </div>
+            {% endif %}
         </div>
     {% empty %}<p class="forum-empty">Noch keine Kommentare. Teile deine Gedanken zur Ausgabe.</p>{% endfor %}
     {% include "forum/pagination.html" %}

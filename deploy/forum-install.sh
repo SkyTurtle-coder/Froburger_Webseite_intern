@@ -4,13 +4,77 @@ umask 077
 release="${1:?Release fehlt}"
 hash="${2:?Paket-Pruefsumme fehlt}"
 baseline_hash="${3:?Baseline-Pruefsumme fehlt}"
+mode="${4:-install}"
 [[ "$release" =~ ^avf-forum-[0-9]{8}-[0-9]{6}$ ]]
-[[ "$hash" =~ ^[a-f0-9]{64}$ && "$baseline_hash" =~ ^[a-f0-9]{64}$ ]]
+[[ "$hash" =~ ^[a-f0-9]{64}$ ]]
+[[ "$mode" == update || "$mode" == install ]]
 app=/srv/avf-intern/app
 stage=/tmp/$release
 backup=/srv/avf-intern/backups/$release
 shared=(config/settings.py config/urls.py core/context_processors.py templates/base.html templates/partials/navigation_links.html)
 paths=("${shared[@]}" forum templates/forum static/forum static/vendor/pdfjs)
+
+django() {
+    sudo systemd-run --quiet --wait --pipe --collect \
+        --property=User=avfapp --property=Group=avfapp \
+        --property=WorkingDirectory="$app" \
+        --property=EnvironmentFile=/etc/avf-intern/avf-intern.env \
+        /srv/avf-intern/venv/bin/python manage.py "$@"
+}
+
+check_service() {
+    for attempt in 1 2 3 4 5; do
+        if curl --fail --silent --max-time 10 http://127.0.0.1:8010/healthz/ > /dev/null; then
+            sudo systemctl is-active --quiet avf-intern
+            return
+        fi
+        sleep 2
+    done
+    return 1
+}
+
+rollback_update() {
+    result=$?
+    trap - ERR
+    set +e
+    printf 'Forum-Update fehlgeschlagen. Stelle Backup wieder her: %s\n' "$backup" >&2
+    sudo tar -xzf "$backup/code-before.tar.gz" -C "$app"
+    django collectstatic --noinput
+    sudo systemctl restart avf-intern
+    check_service || printf 'Dienst pruefen: sudo systemctl status avf-intern\n' >&2
+    exit "$result"
+}
+
+if [[ "$mode" == update ]]; then
+    files=(forum/forms.py forum/views.py static/forum/forum.css static/forum/reader.js
+        templates/forum/base.html templates/forum/comment.html templates/forum/detail.html
+        templates/forum/list.html templates/forum/pagination.html)
+    printf '%s  %s\n' "$hash" "$stage/forum.tar.gz" | sha256sum --check --status
+    mkdir "$stage/new"
+    tar -xzf "$stage/forum.tar.gz" -C "$stage/new" "${files[@]}"
+    for file in "${files[@]}"; do
+        test -s "$stage/new/$file"
+        sudo test -f "$app/$file"
+    done
+    django check
+    check_service
+    sudo install -d -m 700 "$backup"
+    sudo tar -czf "$backup/code-before.tar.gz" -C "$app" "${files[@]}"
+    sudo test -s "$backup/code-before.tar.gz"
+    trap rollback_update ERR
+    for file in "${files[@]}"; do
+        sudo install -m 644 -o avfapp -g avfapp "$stage/new/$file" "$app/$file"
+    done
+    django check
+    django collectstatic --noinput
+    sudo systemctl restart avf-intern
+    check_service
+    trap - ERR
+    printf 'Forum aktualisiert. Backup: %s\n' "$backup"
+    exit 0
+fi
+
+[[ "$baseline_hash" =~ ^[a-f0-9]{64}$ ]]
 command -v diff3 > /dev/null || { printf 'diff3 fehlt auf dem Server (Paket diffutils). Nichts installiert.\n' >&2; exit 1; }
 printf '%s  %s\n' "$hash" "$stage/forum.tar.gz" "$baseline_hash" "$stage/baseline.tar.gz" | sha256sum --check --status
 mkdir "$stage/new" "$stage/baseline" "$stage/current" "$stage/merged"
@@ -52,13 +116,6 @@ for path in pathlib.Path(sys.argv[1]).rglob('*.py'):
     except SyntaxError as error:
         raise SystemExit(f'Syntaxpruefung fehlgeschlagen: {path.name}, Zeile {error.lineno}. Nichts installiert.')
 PY
-django() {
-    sudo systemd-run --quiet --wait --pipe --collect \
-        --property=User=avfapp --property=Group=avfapp \
-        --property=WorkingDirectory=/srv/avf-intern/app \
-        --property=EnvironmentFile=/etc/avf-intern/avf-intern.env \
-        /srv/avf-intern/venv/bin/python manage.py "$@"
-}
 django check
 django shell -c 'from django.conf import settings; d=settings.DATABASES["default"]; assert d["ENGINE"] == "django.db.backends.mysql" and d["NAME"] == "avf_intern", "Unerwartete Datenbank"'
 sudo install -d -m 700 "$backup"
@@ -95,12 +152,6 @@ django migrate forum --noinput
 django collectstatic --noinput
 django shell -c 'from forum.models import Issue, Comment, CommentLike; from django.urls import reverse; Issue.objects.exists(); Comment.objects.exists(); CommentLike.objects.exists(); assert reverse("forum:list") == "/forum/"'
 sudo systemctl start avf-intern
-ready=0
-for attempt in 1 2 3 4 5; do
-    if curl --fail --silent --max-time 10 http://127.0.0.1:8010/healthz/ > /dev/null; then ready=1; break; fi
-    sleep 2
-done
-test "$ready" = 1
-sudo systemctl is-active --quiet avf-intern
+check_service
 trap - ERR
 printf 'Forum installiert. Backup: %s\n' "$backup"
