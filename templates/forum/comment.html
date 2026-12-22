@@ -1,6 +1,16 @@
 <article class="forum-comment" id="comment-{{ comment.pk }}">
     <header class="forum-comment__header">
-        <span class="forum-avatar" aria-hidden="true">{{ comment.author.profile.vulgo|default:"?"|slice:":1"|upper }}</span>
+        {% with profile=comment.author.profile %}
+        <div class="forum-avatar" aria-hidden="true">
+            {% if profile.avatar_icon %}
+                {% include "partials/profile_avatar.html" with profile=profile only %}
+            {% elif profile.photo %}
+                <img src="{% url 'profile-photo' profile.pk %}" alt="" width="36" height="40" loading="lazy" decoding="async">
+            {% else %}
+                {{ profile.vulgo|default:"?"|slice:":1"|upper }}
+            {% endif %}
+        </div>
+        {% endwith %}
         <div class="forum-comment__byline">
             <strong>{% if comment.author_id %}{{ comment.author.profile.vulgo }}{% else %}Gelöschtes Konto{% endif %}</strong>
             <span class="forum-meta"><a href="{{ comment.get_absolute_url }}{% if comment_sort == 'popular' %}?sort=popular{% endif %}"><time datetime="{{ comment.created_at|date:'c' }}">{{ comment.created_at|date:"d.m.Y, H:i" }}</time></a>

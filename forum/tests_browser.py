@@ -2,6 +2,7 @@
 import importlib.util
 import os
 import tempfile
+from io import BytesIO
 from pathlib import Path
 from unittest import skipUnless
 from unittest.mock import patch
@@ -11,6 +12,7 @@ from django.contrib.staticfiles.testing import StaticLiveServerTestCase
 from django.core import mail
 from django.core.files.uploadedfile import SimpleUploadedFile
 from django.test import override_settings
+from PIL import Image
 
 from accounts.models import Role
 from .models import Comment, Issue
@@ -44,6 +46,9 @@ class ForumBrowserTests(StaticLiveServerTestCase):
             pdf = page.pdf(format="A4")
             manager = User.objects.create_user("browser-webx", email="webx@example.com")
             manager.profile.vulgo = "Atlas"
+            portrait = BytesIO()
+            Image.new("RGB", (80, 120), "#245c2b").save(portrait, format="PNG")
+            manager.profile.photo = SimpleUploadedFile("portrait.png", portrait.getvalue(), content_type="image/png")
             manager.profile.save()
             manager.profile.roles.add(Role.objects.get(code="WEB_X"))
             member = User.objects.create_user("browser-member", email="member@example.com")
@@ -140,6 +145,13 @@ class ForumBrowserTests(StaticLiveServerTestCase):
             page.goto(self.live_server_url + issue.get_absolute_url())
             page.wait_for_load_state("networkidle")
             page.wait_for_selector('[data-pdf-reader][data-rendered="1"]')
+            avatar = page.locator(f"#comment-{root.pk} .forum-avatar")
+            avatar.scroll_into_view_if_needed()
+            page.wait_for_function("image => image.complete && image.naturalWidth > 0",
+                                   arg=avatar.locator("img").element_handle())
+            self.assertLess(avatar.bounding_box()["width"], avatar.bounding_box()["height"])
+            self.assertEqual(avatar.evaluate("el => getComputedStyle(el).borderRadius"), "7px")
+            self.assertEqual(reply_view.locator(".forum-avatar").inner_text().strip(), "N")
             page.screenshot(path=str(artifacts / "desktop.png"), full_page=True)
             page.set_viewport_size({"width": 390, "height": 844})
             page.reload()
